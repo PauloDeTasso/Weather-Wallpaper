@@ -735,18 +735,13 @@ class Dashboard(Base):
                     logger.warning(f"Falha ao persistir localização detectada: {e}")
                 self.after(0, lambda: self._lat_var.set(str(lat)))
                 self.after(0, lambda: self._lon_var.set(str(lon)))
-                if detail.get("snapped"):
-                    top = (f"✅  {city}: {lat}, {lon} "
-                           f"(IP estava a {detail['distance_km']} km — corrigido)")
-                    msg = (f"✅  Localização obtida e salva!\n\n{city}\n"
-                           f"Latitude:   {lat}\nLongitude:  {lon}\n\n"
-                           f"IP bruto: {detail['raw_city']} "
-                           f"({detail['raw_lat']}, {detail['raw_lon']}) a "
-                           f"{detail['distance_km']} km — snap aplicado.")
-                else:
-                    top = f"✅  Localização: {lat}, {lon} (salva)"
-                    msg = (f"✅  Localização obtida e salva!\n\nLatitude:   {lat}\n"
-                           f"Longitude:  {lon}")
+                loc_tag = f"  —  {city}" if city else ""
+                top = f"✅  Localização{loc_tag}: {lat}, {lon} (salva)"
+                msg = (f"✅  Localização obtida e salva!\n\n{city}\n"
+                       f"Latitude:   {lat}\nLongitude:  {lon}"
+                       if city else
+                       f"✅  Localização obtida e salva!\n\nLatitude:   {lat}\n"
+                       f"Longitude:  {lon}")
                 self._set_topbar(top)
                 self.after(0, lambda: messagebox.showinfo("Localização detectada", msg))
             else:

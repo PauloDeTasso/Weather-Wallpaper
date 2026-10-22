@@ -22,7 +22,16 @@ def fetch_weather(latitude: float, longitude: float) -> dict | None:
     params = {
         "latitude":        latitude,
         "longitude":       longitude,
-        "current_weather": "true",
+        # Substitui o legado current_weather=true: inclui camadas de nuvem
+        # (low/mid/high) para distinguir cirrus alto (céu parece limpo)
+        # de nuvens baixas reais.
+        "current":         ",".join([
+            "temperature_2m", "relative_humidity_2m", "apparent_temperature",
+            "is_day", "precipitation", "weather_code",
+            "cloud_cover", "cloud_cover_low", "cloud_cover_mid",
+            "cloud_cover_high", "wind_speed_10m", "wind_direction_10m",
+        ]),
+        "timezone":        "auto",
     }
 
     for attempt in range(1, MAX_RETRIES + 1):
@@ -32,18 +41,39 @@ def fetch_weather(latitude: float, longitude: float) -> dict | None:
             resp.raise_for_status()
             data = resp.json()
 
-            cw = data.get("current_weather", {})
-            if not cw:
-                logger.warning("[API] Resposta sem 'current_weather'.")
+            cur = data.get("current", {})
+            if not cur and "current_weather" in data:
+                # Fallback legado (sem camadas de nuvem)
+                cw = data.get("current_weather", {})
+                if not cw:
+                    logger.warning("[API] Resposta sem 'current_weather'.")
+                    return None
+                result = {
+                    "weathercode":  int(cw.get("weathercode", 0)),
+                    "is_day":       int(cw.get("is_day", 1)),
+                    "temperature":  float(cw.get("temperature", 20.0)),
+                    "windspeed":    float(cw.get("windspeed", 0.0)),
+                    "winddirection":float(cw.get("winddirection", 0)),
+                    "time":         cw.get("time", ""),
+                }
+                logger.info(f"[API] OK (legado) → {result}")
+                return result
+
+            if not cur:
+                logger.warning("[API] Resposta sem 'current'.")
                 return None
 
             result = {
-                "weathercode":  int(cw.get("weathercode", 0)),
-                "is_day":       int(cw.get("is_day", 1)),
-                "temperature":  float(cw.get("temperature", 20.0)),
-                "windspeed":    float(cw.get("windspeed", 0.0)),
-                "winddirection":float(cw.get("winddirection", 0)),
-                "time":         cw.get("time", ""),
+                "weathercode":  int(cur.get("weather_code", 0)),
+                "is_day":       int(cur.get("is_day", 1)),
+                "temperature":  float(cur.get("temperature_2m", 20.0)),
+                "windspeed":    float(cur.get("wind_speed_10m", 0.0)),
+                "winddirection":float(cur.get("wind_direction_10m", 0)),
+                "time":         cur.get("time", ""),
+                "cloud_cover":  float(cur.get("cloud_cover", 0.0)),
+                "cloud_low":    float(cur.get("cloud_cover_low", 0.0)),
+                "cloud_mid":    float(cur.get("cloud_cover_mid", 0.0)),
+                "cloud_high":   float(cur.get("cloud_cover_high", 0.0)),
             }
             logger.info(f"[API] OK → {result}")
             return result
