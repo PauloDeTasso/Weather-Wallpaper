@@ -87,6 +87,75 @@ def _resource_base() -> str:
     return _search_bases()[0]
 
 
+def writable_base() -> str:
+    """
+    Primeira pasta-base GRAVÁVEL (pasta do .exe, ou %APPDATA% se necessário).
+    É onde o app cria/copia imagens e onde o import/export trabalha.
+    Retorna "" se nenhuma base for gravável.
+    """
+    for base in _search_bases():
+        try:
+            os.makedirs(base, exist_ok=True)
+            probe = os.path.join(base, ".ww_write_test")
+            with open(probe, "w") as f:
+                f.write("ok")
+            os.remove(probe)
+            return base
+        except Exception:
+            continue
+    return ""
+
+
+def images_root(base: str | None = None) -> str:
+    """Caminho absoluto da pasta images/ na base gravável (ou na base indicada)."""
+    root = base or writable_base()
+    return os.path.join(root, "images") if root else ""
+
+
+def resolve_existing_path(path: str) -> str:
+    """
+    Resolve um caminho (absoluto ou relativo) até um arquivo existente.
+    Caminhos relativos são testados contra todas as bases conhecidas
+    (pasta do .exe em produção, CWD em dev, %APPDATA%, bundle).
+    Retorna "" quando não existe / é inválido.
+    """
+    raw = (path or "").strip()
+    if not raw:
+        return ""
+    if "_MEI" in raw.upper():
+        return ""
+    raw = os.path.expandvars(os.path.expanduser(raw))
+    if os.path.isabs(raw):
+        return os.path.abspath(raw) if os.path.isfile(raw) else ""
+    for base in _search_bases():
+        cand = os.path.join(base, raw)
+        if os.path.isfile(cand):
+            return os.path.abspath(cand)
+    if os.path.isfile(raw):
+        return os.path.abspath(raw)
+    return ""
+
+
+def storable_path(path: str) -> str:
+    """
+    Converte um caminho absoluto em path portátil 'images/<cond>/<arquivo>'
+    quando ele está sob alguma pasta images/ conhecida.
+    Caso contrário, devolve o path original (ex.: override manual externo).
+    """
+    if not path:
+        return ""
+    abs_path = os.path.abspath(path)
+    for base in _search_bases():
+        root = os.path.abspath(os.path.join(base, "images"))
+        try:
+            rel = os.path.relpath(abs_path, root)
+        except ValueError:
+            continue
+        if rel and rel != ".." and not rel.startswith(".." + os.sep) and not rel.startswith("../"):
+            return "images/" + rel.replace(os.sep, "/")
+    return path
+
+
 def expected_relative_path(condition: str, period: str, ext: str = ".jpg") -> str:
     """Caminho canônico relativo: images/<condition>/<period>.<ext>"""
     return os.path.join("images", condition, f"{period}{ext}")
@@ -136,11 +205,11 @@ def resolve_image(key: str, manual_path: str = "") -> tuple[str | None, str]:
         # Temp obsoleta de bundle antigo (processo morto sem limpar) — ignora
         logger.warning(f"[{key}] ignorando path obsoleto de bundle antigo.")
         manual = ""
-    if manual and os.path.isfile(manual):
-        abs_manual = os.path.abspath(manual)
-        if auto and os.path.abspath(auto) == abs_manual:
+    manual_abs = resolve_existing_path(manual) if manual else ""
+    if manual_abs:
+        if auto and os.path.abspath(auto) == manual_abs:
             return auto, "auto"  # manual aponta p/ o mesmo arquivo = auto
-        return abs_manual, "manual"
+        return manual_abs, "manual"
 
     if auto:
         return auto, "auto"
@@ -170,18 +239,7 @@ def ensure_skeleton() -> list[str]:
     Pastas vazias nunca sombreiam fotos do bundle — só dão ao usuário
     o lugar visível onde copiar as fotos.
     """
-    target = ""
-    for base in _search_bases():
-        try:
-            os.makedirs(base, exist_ok=True)
-            probe = os.path.join(base, ".ww_write_test")
-            with open(probe, "w") as f:
-                f.write("ok")
-            os.remove(probe)
-            target = base
-            break
-        except Exception:
-            continue
+    target = writable_base()
     if not target:
         return []
     created: list[str] = []

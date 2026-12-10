@@ -128,6 +128,13 @@ class ConfigManager:
         self._data["wallpaper_map"][key] = path
         self.save()
 
+    def set_wallpaper_map(self, mapping: dict) -> None:
+        """Atualiza vários slots de uma vez (um único save)."""
+        if not mapping:
+            return
+        self._data.setdefault("wallpaper_map", {}).update(mapping)
+        self.save()
+
     def sync_auto_images(self) -> dict:
         """
         Preenche o wallpaper_map com as fotos encontradas por convenção
@@ -140,9 +147,9 @@ class ConfigManager:
         Retorna o coverage_report do image_store.
         """
         try:
-            from utils.image_store import scan_all
+            from utils.image_store import scan_all, resolve_existing_path, storable_path
         except ImportError:
-            from image_store import scan_all  # fallback
+            from image_store import scan_all, resolve_existing_path, storable_path  # fallback
 
         wallpaper_map = self._data.get("wallpaper_map", {})
         scanned = scan_all(wallpaper_map)
@@ -151,20 +158,19 @@ class ConfigManager:
         for key, info in scanned.items():
             if info["source"] == "auto" and info["path"]:
                 current = (wallpaper_map.get(key) or "").strip()
-                # normaliza p/ comparação
-                try:
-                    same = os.path.abspath(current) == os.path.abspath(info["path"])
-                except Exception:
-                    same = current == info["path"]
+                current_abs = resolve_existing_path(current)
+                # normaliza p/ comparação (aceita paths relativos portáteis)
+                same = bool(current_abs) and os.path.abspath(current_abs) == os.path.abspath(info["path"])
                 if not same:
                     # só sobrescreve se atual for vazio / inexistente / default
                     # legado / temp obsoleta de bundle antigo (_MEI...)
                     upper = current.upper()
                     if (not current
                             or "_MEI" in upper
-                            or not os.path.isfile(current)
+                            or not current_abs
                             or current.replace("\\", "/").startswith("assets/")):
-                        wallpaper_map[key] = info["path"]
+                        # guarda relativo quando possível → transferível entre PCs
+                        wallpaper_map[key] = storable_path(info["path"])
                         changed += 1
         self._data["wallpaper_map"] = wallpaper_map
         if changed:

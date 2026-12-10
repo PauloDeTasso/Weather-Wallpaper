@@ -6,7 +6,9 @@ Funcionalidades:
   • Painel de clima formatado com todos os dados da API
   • Indicador do wallpaper ativo (condição + período)
   • 66 botões individuais de seleção de imagem (11 condições × 6 períodos)
-  • Sem renomeação manual — seleção e mapeamento automático
+  • 📂 Escolher copia a foto para images/<condição>/<período>.<ext>
+    (mapa relativo e portátil — o original não é alterado)
+  • 📤 Exportar / 📥 Importar todas as imagens em um único .zip
 """
 
 import os
@@ -37,6 +39,11 @@ from core.weather_mapper import (
     CONDITION_EMOJIS, PERIOD_EMOJIS,
     get_condition_label, get_period_label,
 )
+
+try:
+    from utils.image_store import resolve_existing_path as _resolve_existing
+except ImportError:
+    from image_store import resolve_existing_path as _resolve_existing
 
 # ─────────────────────────────────────────────────────────────────────
 # Paleta de cores
@@ -309,24 +316,42 @@ class Dashboard(Base):
 
         ctk.CTkLabel(
             hdr_left,
-            text="📁 Automático: copie para  images/<condição>/<período>.jpg  e o sistema assume sozinho",
+            text="📁 Automático: images/<condição>/<período>.jpg — assume sozinho",
             font=("Segoe UI", 12, "bold"), text_color=TXT,
         ).pack(anchor="w")
         ctk.CTkLabel(
             hdr_left,
-            text="Ex: images/rain/morning.jpg  •  Para trocar, sobrescreva o arquivo  •  📂 Escolher = override manual",
+            text="📂 Escolher = copia para o slot  •  📤/📥 transferem tudo em .zip",
             font=("Segoe UI", 11), text_color=TXT2,
         ).pack(anchor="w")
 
         hdr_right = ctk.CTkFrame(hdr, fg_color="transparent")
         hdr_right.pack(side="right", padx=14, pady=6)
 
+        btn_row = ctk.CTkFrame(hdr_right, fg_color="transparent")
+        btn_row.pack(anchor="e")
+
         ctk.CTkButton(
-            hdr_right, text="🔄  Re-escanear pastas",
+            btn_row, text="🔄  Re-escanear",
             command=self._rescan_images,
             fg_color=ACCENT, hover_color=ACCENT_H,
-            font=("Segoe UI", 11, "bold"), height=32, corner_radius=6,
-        ).pack(anchor="e")
+            font=("Segoe UI", 11, "bold"), height=32, corner_radius=6, width=128,
+        ).pack(side="left", padx=(0, 6))
+
+        ctk.CTkButton(
+            btn_row, text="📤  Exportar .zip",
+            command=self._export_images,
+            fg_color="#14432a", hover_color=GREEN,
+            font=("Segoe UI", 11, "bold"), height=32, corner_radius=6, width=136,
+        ).pack(side="left", padx=(0, 6))
+
+        ctk.CTkButton(
+            btn_row, text="📥  Importar .zip",
+            command=self._import_images,
+            fg_color="#2d1b69", hover_color=PURPLE,
+            font=("Segoe UI", 11, "bold"), height=32, corner_radius=6, width=136,
+        ).pack(side="left")
+
         self._coverage_label = ctk.CTkLabel(
             hdr_right, text="—", font=("Segoe UI", 11), text_color=TXT3,
         )
@@ -436,17 +461,16 @@ class Dashboard(Base):
         except Exception:
             pass
 
-    def _rescan_images(self):
-        """Re-escaneia images/<cond>/<periodo> e atualiza as 66 linhas sem reiniciar."""
-        try:
+    def _refresh_image_rows(self, rep=None):
+        """Re-escaneia images/<cond>/<periodo> e atualiza as 66 linhas."""
+        if rep is None:
             rep = self.config_mgr.sync_auto_images()
-        except Exception as e:
-            from tkinter import messagebox as _mb
-            _mb.showerror("Re-escanear", f"Falha ao escanear pastas:\n{e}")
-            return
         wallpaper_map = self.config_mgr.get_wallpaper_map()
         try:
             from utils.image_store import scan_all
+        except ImportError:
+            from image_store import scan_all
+        try:
             scanned = scan_all(wallpaper_map)
         except Exception:
             scanned = {}
@@ -459,13 +483,122 @@ class Dashboard(Base):
                 tag = {"auto": "  [AUTO]", "manual": "  [MANUAL]"}.get(src, "")
                 lbl.configure(
                     text=self._short_path(new_path) + tag,
-                    text_color=TXT if new_path and os.path.isfile(new_path) else TXT3,
+                    text_color=TXT if self._path_exists(new_path) else TXT3,
                 )
             icon_lbl = self._map_status_lbls.get(key)
             if icon_lbl:
                 icon_lbl.configure(text=self._status_icon(new_path))
         self._update_coverage_label()
+        return rep
+
+    def _rescan_images(self):
+        """Re-escaneia images/<cond>/<periodo> e atualiza as 66 linhas sem reiniciar."""
+        try:
+            rep = self._refresh_image_rows()
+        except Exception as e:
+            messagebox.showerror("Re-escanear", f"Falha ao escanear pastas:\n{e}")
+            return
         logger.info(f"Re-scan: {rep['auto']} auto, {rep['manual']} manual, {rep['missing']} faltantes.")
+
+    # ─────────────────────────────────────────────────────────────
+    # Exportar / Importar imagens (.zip)
+    # ─────────────────────────────────────────────────────────────
+
+    def _set_busy(self, busy: bool):
+        try:
+            self.configure(cursor="watch" if busy else "")
+            self.update_idletasks()
+        except Exception:
+            pass
+
+    def _export_images(self):
+        """Exporta images/ + mapa dos 66 slots para um único .zip portátil."""
+        try:
+            from utils.image_transfer import export_images
+        except ImportError:
+            from image_transfer import export_images
+
+        default = f"weather-wallpaper-images-{datetime.now():%Y%m%d-%H%M}.zip"
+        path = filedialog.asksaveasfilename(
+            title="Exportar imagens (.zip)",
+            defaultextension=".zip",
+            initialfile=default,
+            filetypes=[("Arquivo ZIP", "*.zip"), ("Todos os arquivos", "*.*")],
+        )
+        if not path:
+            return
+
+        self._set_busy(True)
+        try:
+            rep = export_images(path, self.config_mgr.get_wallpaper_map())
+        except Exception as e:
+            logger.exception("Falha ao exportar imagens")
+            messagebox.showerror("Exportar imagens", f"Falha ao exportar:\n{e}")
+            return
+        finally:
+            self._set_busy(False)
+
+        messagebox.showinfo(
+            "Exportar imagens",
+            "✅  Exportação concluída!\n\n"
+            f"Imagens no arquivo: {rep['images']}\n"
+            f"Slots mapeados: {rep['slots']}/66\n"
+            f"Tamanho: {rep['bytes'] / 1e6:.1f} MB\n\n"
+            f"Arquivo:\n{rep['zip_path']}\n\n"
+            "Leve este .zip para o outro PC e use «📥 Importar .zip».",
+        )
+
+    def _import_images(self):
+        """Importa um .zip exportado: substitui as imagens dos slots presentes."""
+        try:
+            from utils.image_transfer import import_images
+        except ImportError:
+            from image_transfer import import_images
+
+        path = filedialog.askopenfilename(
+            title="Importar imagens (.zip)",
+            filetypes=[("Arquivo ZIP", "*.zip"), ("Todos os arquivos", "*.*")],
+        )
+        if not path:
+            return
+
+        if not messagebox.askyesno(
+            "Importar imagens",
+            "As imagens dos slots presentes no arquivo substituirão as imagens "
+            "locais desses mesmos slots.\n\n"
+            "Slots que não estão no arquivo permanecem como estão.\n\n"
+            "Deseja continuar?",
+        ):
+            return
+
+        self._set_busy(True)
+        try:
+            rep = import_images(path, self.config_mgr)
+        except Exception as e:
+            logger.exception("Falha ao importar imagens")
+            messagebox.showerror("Importar imagens", f"Falha ao importar:\n{e}")
+            return
+        finally:
+            self._set_busy(False)
+
+        try:
+            self._refresh_image_rows()
+        except Exception as e:
+            logger.warning(f"Falha ao atualizar a tela após importar: {e}")
+
+        manifest = rep.get("manifest") or {}
+        origem = manifest.get("created_at", "—")
+        messagebox.showinfo(
+            "Importar imagens",
+            "✅  Importação concluída!\n\n"
+            f"Arquivos importados: {rep['files']}\n"
+            f"Slots reconhecidos: {rep['slots']}\n"
+            f"Mapa atualizado: {rep['map_applied']} slots\n"
+            f"Substituídos: {rep['overwritten']}\n"
+            f"Ignorados: {rep['skipped']}\n\n"
+            f"Exportado em: {origem}\n"
+            "Pasta destino: images/",
+        )
 
     # ─────────────────────────────────────────────────────────────
     # ABA 3 — Configurações
@@ -562,13 +695,18 @@ class Dashboard(Base):
     def _short_path(self, path: str) -> str:
         if not path:
             return "  Nenhuma imagem selecionada"
-        name = os.path.basename(path)
-        return f"  {name}"
+        p = path.replace("\\", "/")
+        if p.lower().startswith("images/"):
+            return f"  {p}"
+        return f"  {os.path.basename(path)}"
+
+    def _path_exists(self, path: str) -> bool:
+        return bool(path) and bool(_resolve_existing(path))
 
     def _status_icon(self, path: str) -> str:
         if not path:
             return "  "
-        return "✅" if os.path.isfile(path) else "❌"
+        return "✅" if self._path_exists(path) else "❌"
 
     def _load_form_values(self):
         self._lat_var.set(str(self.config_mgr.latitude))
@@ -678,35 +816,100 @@ class Dashboard(Base):
         return True
 
     def _pick_image(self, key: str, var: tk.StringVar):
-        """Abre o explorador de arquivos do Windows para escolher qualquer imagem."""
-        current = var.get()
-        init_dir = os.path.dirname(current) if current and os.path.isdir(os.path.dirname(current)) else os.path.expanduser("~")
+        """
+        Escolhe uma imagem e COPIA para o slot oficial:
+            images/<condição>/<período>.<ext>
+        Assim o mapa guarda um caminho relativo e o estado é transferível
+        entre PCs via exportar/importar .zip.
+        """
+        current_abs = _resolve_existing(var.get())
+        init_dir = os.path.dirname(current_abs) if current_abs else os.path.expanduser("~")
 
         path = filedialog.askopenfilename(
             title=f"Escolher imagem para  →  {key}",
             initialdir=init_dir,
             filetypes=[
-                ("Imagens",         "*.jpg *.jpeg *.png *.bmp *.webp"),
+                ("Imagens suportadas", "*.jpg *.jpeg *.png *.bmp"),
                 ("JPEG",            "*.jpg *.jpeg"),
                 ("PNG",             "*.png"),
                 ("Bitmap",          "*.bmp"),
                 ("Todos os arquivos", "*.*"),
             ],
         )
-        if path:
-            path = os.path.normpath(path)
-            var.set(path)
-            self.config_mgr.set_wallpaper_key(key, path)
-            # Update UI labels
-            lbl = self._map_name_lbls.get(key)
-            if lbl:
-                lbl.configure(text=self._short_path(path), text_color=TXT)
-            icon_lbl = self._map_status_lbls.get(key)
-            if icon_lbl:
-                icon_lbl.configure(text=self._status_icon(path))
-            logger.info(f"Image set: {key} → {path}")
+        if not path:
+            return
+
+        parts = key.rsplit("_", 1)
+        if len(parts) != 2:
+            messagebox.showerror("Imagem", f"Slot inválido: {key}")
+            return
+        cond, period = parts
+
+        path = os.path.normpath(path)
+        try:
+            try:
+                from utils.image_transfer import copy_image_for_slot
+            except ImportError:
+                from image_transfer import copy_image_for_slot
+            stored = copy_image_for_slot(path, cond, period)
+        except Exception as e:
+            logger.exception(f"Falha ao copiar imagem para {key}")
+            messagebox.showerror(
+                "Imagem",
+                f"Não foi possível copiar a imagem para o slot:\n"
+                f"images/{cond}/{period}\n\n{e}",
+            )
+            return
+
+        var.set(stored)
+        self.config_mgr.set_wallpaper_key(key, stored)
+        lbl = self._map_name_lbls.get(key)
+        if lbl:
+            lbl.configure(text=self._short_path(stored) + "  [MANUAL]", text_color=TXT)
+        icon_lbl = self._map_status_lbls.get(key)
+        if icon_lbl:
+            icon_lbl.configure(text=self._status_icon(stored))
+        self._update_coverage_label()
+        logger.info(f"Image set: {key} → {stored} (copiada de {path})")
 
     def _clear_image(self, key: str, var: tk.StringVar):
+        """
+        Limpa o override manual. Se a imagem estiver dentro de images/,
+        remove a CÓPIA do slot (com confirmação). O arquivo original do
+        usuário, fora da pasta images/, nunca é apagado.
+        """
+        current = var.get()
+        current_abs = _resolve_existing(current)
+
+        if current_abs:
+            if not messagebox.askyesno(
+                "Remover imagem",
+                f"Remover a imagem deste slot?\n\n{current}\n\n"
+                "Se ela estiver dentro de images/, a cópia será apagada. "
+                "O arquivo original escolhido por você (fora de images/) NÃO é afetado.",
+            ):
+                return
+            if self._is_inside_images(current_abs):
+                try:
+                    os.remove(current_abs)
+                    logger.info(f"Imagem removida do slot {key}: {current_abs}")
+                except OSError as e:
+                    logger.warning(f"Não removi {current_abs}: {e}")
+                parts = key.rsplit("_", 1)
+                if len(parts) == 2:
+                    _, period = parts
+                    canonical = {f"{period}{e}" for e in (".jpg", ".jpeg", ".png", ".bmp")}
+                    if os.path.basename(current_abs).lower() in canonical:
+                        folder = os.path.dirname(current_abs)
+                        for e in (".jpg", ".jpeg", ".png", ".bmp"):
+                            p = os.path.join(folder, f"{period}{e}")
+                            if (os.path.normcase(p) != os.path.normcase(current_abs)
+                                    and os.path.isfile(p)):
+                                try:
+                                    os.remove(p)
+                                except OSError:
+                                    pass
+
         var.set("")
         self.config_mgr.set_wallpaper_key(key, "")
         lbl = self._map_name_lbls.get(key)
@@ -715,6 +918,14 @@ class Dashboard(Base):
         icon_lbl = self._map_status_lbls.get(key)
         if icon_lbl:
             icon_lbl.configure(text="  ")
+        self._update_coverage_label()
+
+    def _is_inside_images(self, path: str) -> bool:
+        try:
+            from utils.image_store import storable_path
+        except ImportError:
+            from image_store import storable_path
+        return storable_path(path).replace("\\", "/").lower().startswith("images/")
 
     def _auto_detect(self):
         def run():

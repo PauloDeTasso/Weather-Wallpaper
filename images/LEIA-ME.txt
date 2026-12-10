@@ -1,4 +1,4 @@
-COMO USAR — PASTAS AUTOMÁTICAS (nome exato, sem clicar em nada)
+COMO USAR — PASTAS AUTOMÁTICAS + EXPORTAR/IMPORTAR (.zip)
 ============================================================
 
 Estrutura oficial (pastas em inglês, UMA foto por slot):
@@ -20,12 +20,48 @@ PARA TROCAR UMA FOTO:
   Na próxima atualização (ou botão 🔄 Atualizar Agora / Re-escanear pastas)
   o sistema usa a nova foto sozinho.
 
+BOTÃO 📂 ESCOLHER (na aba "Imagens por Condição"):
+  - A imagem escolhida é COPIADA para images/<condição>/<período>.<ext>.
+  - O arquivo original NÃO é movido nem alterado.
+  - O mapa passa a guardar o caminho relativo (images/...), que funciona
+    em qualquer computador.
+  - Remover variantes: se o slot tinha morning.png e você escolhe .jpg,
+    o .png do mesmo slot é apagado (regra: 1 foto por slot).
+
+BOTÃO ✖ LIMPAR:
+  - Remove o override manual do slot.
+  - Se a imagem estiver dentro de images/, a CÓPIA é apagada (com
+    confirmação). O arquivo original escolhido por você, fora de images/,
+    nunca é apagado.
+
+EXPORTAR TODAS AS IMAGENS (📤 Exportar .zip):
+  1. Aba "Imagens por Condição" → 📤 Exportar .zip
+  2. Escolha a pasta e o nome (padrão weather-wallpaper-images-AAAAMMDD-HHMM.zip)
+  3. O ZIP contém TODAS as imagens de images/ + o mapa dos 66 slots.
+
+IMPORTAR EM OUTRO PC (📥 Importar .zip):
+  1. Copie o .zip para o outro PC
+  2. Aba "Imagens por Condição" → 📥 Importar .zip → selecione o arquivo
+  3. Confirme: os slots presentes no ZIP substituem as imagens locais;
+     slots ausentes permanecem como estão.
+  4. A tela atualiza sozinha (ou use 🔄 Re-escanear pastas).
+
+DENTRO DO ZIP:
+  manifest.json         → versão do formato, data, contagens
+  wallpaper_map.json    → mapa dos 66 slots com caminhos relativos
+  images/...            → todas as fotos (inclui _extras/, se existir)
+
 REGRAS:
   - Só deve existir UM arquivo por slot. Se colocar morning.jpg e morning.png
     juntos, vale a ordem: .jpg > .jpeg > .png > .bmp.
-  - Fotos extras/duplicadas: guarde em images/_extras/ (ignorado pelo scan).
+  - Fotos extras/duplicadas: guarde em images/_extras/ (ignorado pelo scan
+    automático, mas incluído no ZIP de exportação).
   - Slots vazios (ex: snow, windy, cold, hot) usam fallback automático:
     outro período da mesma condição → condição parecida → clear_morning.
-  - Botão 📂 Escolher na aba Imagens = override MANUAL (vence o automático).
-    Botão ✖ limpa o manual e volta ao automático.
-  - Botão 🔄 Re-escanear pastas atualiza a tela sem reiniciar o app.
+  - 📂 Escolher = override MANUAL (vence o automático) e copia para o slot.
+  - ✖ limpa o manual e volta ao automático.
+  - 🔄 Re-escanear pastas atualiza a tela sem reiniciar o app.
+  - A importação valida todos os caminhos contra "zip slip" (../): nada é
+    gravado fora da pasta images/.
+  - ZIP é um padrão aberto (PKZIP). Você pode abrir/inspecionar o arquivo
+    com 7-Zip, WinRAR ou qualquer ferramenta compatível.

@@ -1,19 +1,39 @@
-# 🖼️ Pasta de Imagens
+# 🖼️ Pasta de Imagens (fallback legado)
 
-Coloque aqui suas imagens de wallpaper.
+A pasta oficial de trabalho é **`images/`** (ao lado do `.exe`).
+Esta pasta `assets/` é mantida apenas como fallback de compatibilidade.
 
-Nomeie conforme a tabela abaixo para mapeamento automático:
+Estrutura canônica:
 
-- clear_day.jpg / clear_night.jpg
-- partly_cloudy_day.jpg / partly_cloudy_night.jpg
-- cloudy_day.jpg / cloudy_night.jpg
-- fog_day.jpg / fog_night.jpg
-- rain_day.jpg / rain_night.jpg
-- snow_day.jpg / snow_night.jpg
-- showers_day.jpg / showers_night.jpg
-- storm_day.jpg / storm_night.jpg
-- windy_day.jpg / windy_night.jpg
-- hot_day.jpg / hot_night.jpg
-- cold_day.jpg / cold_night.jpg
+```
+images/<condição>/<período>.<ext>
+```
 
-Formatos suportados: .jpg .jpeg .png .bmp
+- Condições: `clear`, `partly_cloudy`, `cloudy`, `rain`, `storm`, `post_rain`,
+  `fog`, `snow`, `windy`, `cold`, `hot`
+- Períodos: `dawn`, `morning`, `afternoon`, `dusk`, `night`, `midnight`
+- Extensões: `.jpg .jpeg .png .bmp`
+
+## Como mapear
+
+1. **Automático:** copie a foto para `images/<condição>/<período>.<ext>`
+   e use **🔄 Re-escanear pastas**.
+2. **Manual:** aba *Imagens por Condição* → **📂 Escolher**.
+   A foto é copiada para o slot oficial (o original não é alterado).
+   **✖** remove o override e a cópia, com confirmação.
+
+## Transferir imagens entre PCs
+
+- **📤 Exportar .zip** — todas as imagens de `images/` + `wallpaper_map.json`
+  com caminhos relativos.
+- **📥 Importar .zip** — no outro PC, substitui as imagens dos slots presentes
+  e atualiza o mapa automaticamente.
+
+Formato ZIP é um padrão aberto (PKZIP), compatível com 7-Zip/WinRAR.
+
+> Guia completo: `images/LEIA-ME.txt` e a seção
+> "Transferir imagens entre PCs" no `README.md`.
+
+## Nomes legados ainda aceitos (menor prioridade)
+
+`assets/<condição>_<período>.<ext>` — ex.: `assets/clear_morning.jpg`

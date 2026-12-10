@@ -53,6 +53,8 @@ a = Analysis(
         "ui.dashboard",
         "ui.tray",
         "utils.config_manager",
+        "utils.image_store",
+        "utils.image_transfer",
         "utils.location_helper",
         "utils.startup_manager",
     ],

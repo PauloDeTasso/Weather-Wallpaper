@@ -35,7 +35,8 @@ A ideia nasce de uma percepção simples: a experiência visual do seu desktop p
 | 🕐 **6 Períodos do Dia** | Amanhecer, Manhã, Tarde, Anoitecer, Noite, Madrugada |
 | 🌦️ **11 Condições Climáticas** | Limpo, Nublado, Chuva, Tempestade, Pós-chuva, Neblina, Neve, Vento, Frio, Calor |
 | 🖼️ **66 Slots de Imagem** | Um para cada combinação condição × período |
-| 📂 **Seleção Individual** | Botão próprio por imagem — sem renomear arquivos |
+| 📂 **Seleção Individual** | Botão por imagem: copia a foto para `images/<condição>/<período>` automaticamente |
+| 📦 **Exportar/Importar .zip** | Leva todas as imagens e o mapa dos 66 slots de um PC para outro em um único arquivo |
 | 📊 **Painel de Dados** | Todos os dados da API exibidos de forma legível e formatada |
 | 🌈 **Pós-Chuva Inteligente** | Detecta automaticamente a transição chuva → céu aberto |
 | ⏱️ **Contador Regressivo** | Mostra o tempo até a próxima atualização em tempo real |
@@ -98,11 +99,14 @@ weather-wallpaper-app/
 │
 ├── 📁 utils/
 │   ├── config_manager.py          ← Leitura/escrita de configurações JSON
+│   ├── image_store.py             ← Resolve fotos por convenção images/<cond>/<período>
+│   ├── image_transfer.py          ← Exportar/importar todas as imagens em .zip
 │   ├── location_helper.py         ← Geolocalização por IP
 │   └── startup_manager.py         ← Registro do Windows (startup)
 │
-└── 📁 assets/
-    └── (suas imagens aqui)
+└── 📁 images/
+    ├── <condição>/<período>.<ext> ← fotos automáticas (fonte oficial)
+    └── _extras/                   ← imagens sobressalentes (ignoradas no scan)
 ```
 
 ---
@@ -205,6 +209,10 @@ C:\Users\SeuNome\AppData\Roaming\WeatherWallpaper\
 └── weather_wallpaper.log  ← log de execução
 ```
 
+> Para migrar **somente as imagens e o mapa dos slots** entre PCs, use os botões
+> **📤 Exportar .zip** / **📥 Importar .zip** na aba de imagens — veja a seção
+> [Transferir imagens entre PCs](#-transferir-imagens-entre-pcs-zip).
+
 ---
 
 ### Dependências
@@ -224,9 +232,65 @@ pyinstaller   >= 6.0.0     ← apenas para build
 1. Execute `WeatherWallpaper.exe` (ou `python main.py` em modo dev)
 2. Na aba **⚙️ Configurações**, insira sua latitude e longitude
    *(ou clique em "📡 Detectar automaticamente")*
-3. Na aba **🖼️ Imagens por Condição**, clique em **📂 Escolher** em cada linha para mapear suas fotos
+3. Na aba **🖼️ Imagens por Condição**, clique em **📂 Escolher** em cada linha.
+   A foto escolhida é **copiada** para `images/<condição>/<período>.<ext>`
+   (o arquivo original não é movido nem alterado)
 4. Clique em **▶ Iniciar** — o sistema começa a monitorar e trocar o wallpaper automaticamente
 5. O app minimiza para a bandeja do sistema e continua rodando em segundo plano
+
+> **✖ Limpar:** remove o override manual. Se a imagem estiver dentro de `images/`,
+> a cópia é apagada (com confirmação); o arquivo original escolhido por você
+> fora de `images/` nunca é apagado.
+
+---
+
+## 📦 Transferir imagens entre PCs (.zip)
+
+O estado das imagens pode ser levado de um computador para outro em um único
+arquivo **ZIP** (padrão aberto PKZIP, compatível com 7-Zip, WinRAR etc.).
+
+### Exportar (PC de origem)
+
+1. Abra a aba **🖼️ Imagens por Condição**
+2. Clique em **📤 Exportar .zip**
+3. Escolha a pasta e o nome do arquivo (padrão:
+   `weather-wallpaper-images-AAAAMMDD-HHMM.zip`)
+4. O ZIP é criado com **todas as imagens de `images/`** + o mapa dos 66 slots
+
+### Importar (PC de destino)
+
+1. Copie o `.zip` para o outro PC (pendrive, rede, nuvem…)
+2. Abra a aba **🖼️ Imagens por Condição**
+3. Clique em **📥 Importar .zip** e selecione o arquivo
+4. Confirme — as imagens dos slots presentes no ZIP substituem as locais;
+   slots ausentes permanecem como estão
+5. A tela é atualizada automaticamente; use **🔄 Re-escanear** a qualquer momento
+
+### O que há dentro do ZIP
+
+```
+weather-wallpaper-images-AAAAMMDD-HHMM.zip
+├── manifest.json          ← versão do formato, data, contagens
+├── wallpaper_map.json     ← mapa dos 66 slots (caminhos relativos)
+└── images/
+    ├── clear/morning.png
+    ├── rain/night.jpg
+    └── _extras/...        ← imagens extras (opcional)
+```
+
+**Regras e garantias:**
+
+- Apenas extensões suportadas são incluídas: `.jpg .jpeg .png .bmp`
+- O mapa usa caminhos **relativos** (`images/...`) → funciona em qualquer PC,
+  sem depender de `C:\Users\...`
+- Uma foto manual escolhida fora de `images/` é incluída no ZIP no caminho
+  canônico do slot, sem alterar o arquivo original
+- Na importação, todos os caminhos são validados contra *zip slip* (`../`);
+  nada é gravado fora de `images/`
+- Se o ZIP trouxer o mesmo slot em duas extensões, vale a prioridade do app:
+  `.jpg > .jpeg > .png > .bmp`
+- O arquivo é gerado primeiro como `.part` e só é renomeado ao final
+  (exportação interrompida não deixa ZIP corrompido)
 
 ---
 
@@ -238,6 +302,7 @@ pyinstaller   >= 6.0.0     ← apenas para build
 - **Persistência de Estado** — configurações salvas em JSON com merge inteligente de defaults
 - **Interoperabilidade com SO** — chamada direta à Win32 API via `ctypes` sem dependências externas
 - **Empacotamento com PyInstaller** — `.spec` customizado, `resource_path()`, dados gravados em `%APPDATA%`
+- **Portabilidade de estado** — mapa com caminhos relativos + exportação/importação `.zip` com proteção contra *zip slip*
 - **Design de Interface Moderno** — dark mode com CustomTkinter, badges coloridos, tabview, scrollable frames
 - **Resiliência** — retry automático, fallback em cascata entre condições, cache do último wallpaper válido
 
