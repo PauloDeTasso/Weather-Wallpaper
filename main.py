@@ -63,7 +63,19 @@ def main():
     from ui.dashboard import Dashboard
     from ui.tray import TrayApp
 
+    try:
+        from utils.image_store import ensure_skeleton
+        ensure_skeleton()  # garante images/<cond>/ ao lado do .exe p/ troca manual
+    except Exception as e:
+        logger.warning(f"ensure_skeleton falhou: {e}")
+
     config    = ConfigManager()
+    # Auto-detecta localização via IP a cada inicialização (se ativado).
+    # Persiste em %APPDATA%\WeatherWallpaper\config.json — sem clique manual.
+    try:
+        config.maybe_auto_detect_location()
+    except Exception as e:
+        logger.warning(f"auto-detect de localização falhou: {e}")
     scheduler = Scheduler(config)
     tray      = TrayApp(config, scheduler)
 
@@ -71,10 +83,11 @@ def main():
     tray_thread.start()
 
     app = Dashboard(config, scheduler, tray)
-    if "--minimized" in sys.argv:
-        app.withdraw() 
+    if "--minimized" in sys.argv and tray.available():
+        app.withdraw()
     app.mainloop()
 
+    scheduler.stop()
     logger.info("Aplicativo encerrado.")
 
 

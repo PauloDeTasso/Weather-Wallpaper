@@ -1,82 +1,39 @@
-PASTA DE IMAGENS — Weather Wallpaper App
-========================================
+PASTA DE IMAGENS — Weather Wallpaper App (fallback legado)
+==========================================================
 
-Coloque aqui as suas imagens. Não precisa renomear nada!
-Use os botões "📂 Escolher" na aba "Imagens por Condição"
-para mapear qualquer imagem do seu computador para cada slot.
+IMPORTANTE: a pasta oficial de trabalho agora é  images/  (ao lado do .exe).
+Esta pasta assets/ continua sendo aceita apenas como FALLBACK, com prioridade
+menor. Prefira sempre images/<condição>/<período>.<ext>.
 
-Se preferir nomear automaticamente, use os nomes abaixo:
+Estrutura canônica:
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-☀️  CEU LIMPO
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  clear_dawn.jpg          → Amanhecer
-  clear_morning.jpg       → Manhã
-  clear_afternoon.jpg     → Tarde
-  clear_dusk.jpg          → Anoitecer
-  clear_night.jpg         → Noite
-  clear_midnight.jpg      → Madrugada
+  images/clear/morning.jpg        → Céu limpo, Manhã
+  images/rain/dawn.png            → Chuva, Amanhecer
+  images/<condição>/<período>.<ext>
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⛅  PARCIALMENTE NUBLADO
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  partly_cloudy_dawn.jpg
-  partly_cloudy_morning.jpg
-  partly_cloudy_afternoon.jpg
-  partly_cloudy_dusk.jpg
-  partly_cloudy_night.jpg
-  partly_cloudy_midnight.jpg
+Condições (11): clear, partly_cloudy, cloudy, rain, storm, post_rain,
+  fog, snow, windy, cold, hot
+Períodos (6): dawn, morning, afternoon, dusk, night, midnight
+Extensões: .jpg .jpeg .png .bmp
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-☁️  NUBLADO
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  cloudy_dawn.jpg
-  cloudy_morning.jpg
-  cloudy_afternoon.jpg
-  cloudy_dusk.jpg
-  cloudy_night.jpg
-  cloudy_midnight.jpg
+FORMAS DE MAPEAR UMA FOTO:
+  1. Automático: copie para images/<condição>/<período>.<ext>
+     e use 🔄 Re-escanear pastas.
+  2. Manual: aba "Imagens por Condição" → 📂 Escolher.
+     A imagem é COPIADA para o slot oficial; o original não é alterado.
+     ✖ Limpar remove o override (e a cópia dentro de images/, se houver).
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🌧️  CHUVA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  rain_dawn.jpg / rain_morning.jpg / rain_afternoon.jpg
-  rain_dusk.jpg / rain_night.jpg  / rain_midnight.jpg
+TRANSFERIR ENTRE PCs (novo):
+  📤 Exportar .zip  → gera um ZIP com todas as imagens de images/
+                      + wallpaper_map.json (caminhos relativos).
+  📥 Importar .zip  → no outro PC, substitui as imagens dos slots
+                      presentes no arquivo e atualiza o mapa.
+  Formato aberto (PKZIP), compatível com 7-Zip/WinRAR.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⛈️  TEMPESTADE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  storm_dawn.jpg  ...  storm_midnight.jpg
+Formato legado ainda aceito (menor prioridade):
+  assets/<condição>_<período>.<ext>
+  ex.: assets/clear_morning.jpg
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🌈  PÓS-CHUVA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  post_rain_dawn.jpg  ...  post_rain_midnight.jpg
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🌫️  NEBLINA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  fog_dawn.jpg  ...  fog_midnight.jpg
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-❄️  NEVE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  snow_dawn.jpg  ...  snow_midnight.jpg
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-💨  VENTO FORTE  (>25 km/h em céu limpo)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  windy_dawn.jpg  ...  windy_midnight.jpg
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🧊  FRIO  (≤10°C em céu limpo)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  cold_dawn.jpg  ...  cold_midnight.jpg
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔥  CALOR EXTREMO  (≥35°C em céu limpo)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  hot_dawn.jpg  ...  hot_midnight.jpg
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Formatos suportados: .jpg  .jpeg  .png  .bmp
+Consulte também:
+  - images/LEIA-ME.txt   (guia completo e atualizado)
+  - README.md            (seção "Transferir imagens entre PCs")
