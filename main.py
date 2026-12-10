@@ -83,10 +83,11 @@ def main():
     tray_thread.start()
 
     app = Dashboard(config, scheduler, tray)
-    if "--minimized" in sys.argv:
-        app.withdraw() 
+    if "--minimized" in sys.argv and tray.available():
+        app.withdraw()
     app.mainloop()
 
+    scheduler.stop()
     logger.info("Aplicativo encerrado.")
 
 

@@ -37,11 +37,16 @@ def _get_startup_command() -> str:
         cmd = f'"{sys.executable}" --minimized'
         logger.info(f"[Startup] Modo .exe detectado: {cmd}")
     else:
-        # Rodando como script Python normal (desenvolvimento)
+        # Rodando como script Python (desenvolvimento): usa pythonw.exe
+        # quando disponível para não abrir janela de console no boot.
+        exe = sys.executable
+        pyw = os.path.join(os.path.dirname(exe), "pythonw.exe")
+        if os.path.isfile(pyw):
+            exe = pyw
         script = os.path.abspath(
             os.path.join(os.path.dirname(__file__), "..", "main.py")
         )
-        cmd = f'"{sys.executable}" "{script}"'
+        cmd = f'"{exe}" "{script}" --minimized'
         logger.info(f"[Startup] Modo dev detectado: {cmd}")
 
     return cmd

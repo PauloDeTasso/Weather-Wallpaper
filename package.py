@@ -50,7 +50,6 @@ def sync_images() -> tuple[int, int]:
     for dirpath, dirs, files in os.walk(SRC_IMAGES):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         rel = os.path.relpath(dirpath, SRC_IMAGES)
-        rel = os.path.relpath(dirpath, SRC_IMAGES)
         dest_dir = os.path.join(DIST_IMAGES, rel) if rel != "." else DIST_IMAGES
         os.makedirs(dest_dir, exist_ok=True)
         for name in files:

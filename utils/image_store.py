@@ -94,14 +94,19 @@ def writable_base() -> str:
     Retorna "" se nenhuma base for gravável.
     """
     for base in _search_bases():
+        probe = os.path.join(base, f".ww_write_test_{os.getpid()}")
         try:
             os.makedirs(base, exist_ok=True)
-            probe = os.path.join(base, ".ww_write_test")
             with open(probe, "w") as f:
                 f.write("ok")
             os.remove(probe)
             return base
         except Exception:
+            try:
+                if os.path.exists(probe):
+                    os.remove(probe)
+            except OSError:
+                pass
             continue
     return ""
 

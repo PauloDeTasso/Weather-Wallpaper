@@ -274,6 +274,9 @@ class Dashboard(Base):
             ("period",          "🕐  Período do dia"),
             ("temperature",     "🌡️  Temperatura"),
             ("feels_like",      "🤔  Sensação térmica"),
+            ("humidity",        "💧  Umidade relativa"),
+            ("precipitation",   "🌧  Precipitação"),
+            ("cloud_cover",     "☁️  Nebulosidade"),
             ("windspeed",       "💨  Velocidade do vento"),
             ("wind_label",      "📊  Intensidade do vento"),
             ("winddirection",   "🧭  Direção do vento"),
@@ -730,15 +733,17 @@ class Dashboard(Base):
     # ─────────────────────────────────────────────────────────────
 
     def _start_countdown(self):
-        self._next_update_ts: float = 0
+        self._last_shown_update_ts = 0.0
         self._tick_countdown()
 
     def _tick_countdown(self):
         try:
             import time
             now = time.time()
-            if self.scheduler.is_running and self._next_update_ts > now:
-                remaining = int(self._next_update_ts - now)
+            # Fonte única de verdade: o timestamp do próprio scheduler.
+            next_ts = getattr(self.scheduler, "next_update_ts", 0.0)
+            if self.scheduler.is_running and next_ts > now:
+                remaining = int(next_ts - now)
                 mins, secs = divmod(remaining, 60)
                 self._countdown_label.configure(text=f"{mins:02d}:{secs:02d}")
             elif self.scheduler.is_running:
@@ -754,7 +759,8 @@ class Dashboard(Base):
     # ─────────────────────────────────────────────────────────────
 
     def _start(self):
-        self._save_settings(silent=True)
+        if not self._save_settings(silent=True):
+            return
         self.scheduler.start()
         self._tabs.set("🌡️  Clima & Status")
 
@@ -762,7 +768,8 @@ class Dashboard(Base):
         self.scheduler.stop()
 
     def _update_now(self):
-        self._save_settings(silent=True)
+        if not self._save_settings(silent=True):
+            return
         self.scheduler.update_now()
 
     def _toggle_auto(self):
@@ -960,19 +967,22 @@ class Dashboard(Base):
         threading.Thread(target=run, daemon=True).start()
 
     def _test_api(self):
+        # Lê os campos Tk na thread principal (widgets não são thread-safe).
+        try:
+            lat = float(self._lat_var.get().replace(",", "."))
+            lon = float(self._lon_var.get().replace(",", "."))
+        except ValueError:
+            messagebox.showerror("Erro", "Informe coordenadas válidas.")
+            return
+
+        from utils.location_helper import validate_coordinates
+        if not validate_coordinates(lat, lon):
+            messagebox.showerror("Erro", "Coordenadas fora do intervalo.")
+            return
+
         def run():
-            from utils.location_helper import validate_coordinates
             from core.weather_api import fetch_weather
             from core.weather_mapper import get_weather_card_data
-            try:
-                lat = float(self._lat_var.get().replace(",", "."))
-                lon = float(self._lon_var.get().replace(",", "."))
-            except ValueError:
-                self.after(0, lambda: messagebox.showerror("Erro", "Informe coordenadas válidas."))
-                return
-            if not validate_coordinates(lat, lon):
-                self.after(0, lambda: messagebox.showerror("Erro", "Coordenadas fora do intervalo."))
-                return
 
             self._set_topbar("🔍  Testando API...")
             w = fetch_weather(lat, lon)
@@ -1003,8 +1013,6 @@ class Dashboard(Base):
 
     def _on_update(self):
         """Chamado pela thread do scheduler — usa after() para thread-safety."""
-        import time
-        self._next_update_ts = time.time() + self.config_mgr.update_interval_minutes * 60
         self.after(0, self._refresh_ui)
 
     def _refresh_ui(self):
@@ -1025,10 +1033,14 @@ class Dashboard(Base):
 
         self._topbar_status.configure(text=status, text_color=color)
 
-        # Última atualização
-        self._last_update_label.configure(
-            text=datetime.now().strftime("%d/%m/%Y  %H:%M:%S"), text_color=TXT
-        )
+        # Última atualização — só reescreve quando houve uma leitura nova
+        last_ts = getattr(self.scheduler, "last_update_ts", 0.0)
+        if last_ts and last_ts != self._last_shown_update_ts:
+            self._last_shown_update_ts = last_ts
+            self._last_update_label.configure(
+                text=datetime.fromtimestamp(last_ts).strftime("%d/%m/%Y  %H:%M:%S"),
+                text_color=TXT,
+            )
 
         # ── Wallpaper ativo ───────────────────────────────────────
         if key and data:
@@ -1072,6 +1084,11 @@ class Dashboard(Base):
 
     def _fill_weather_card(self, d: dict):
         """Preenche as linhas do painel de dados com os valores formatados."""
+        def num(value, suffix="", digits=0, dash="—"):
+            if not isinstance(value, (int, float)):
+                return dash
+            return f"{value:.{digits}f}{suffix}"
+
         updates = {
             "condition":        f"{d['condition_emoji']}  {d['condition_label']}",
             "weathercode":      f"{d['weathercode']}",
@@ -1079,6 +1096,9 @@ class Dashboard(Base):
             "period":           f"{d['period_emoji']}  {d['period_label']}  ({datetime.now().strftime('%H:%M')})",
             "temperature":      f"{d['temperature']} °C",
             "feels_like":       f"{d['feels_like']} °C",
+            "humidity":         num(d.get("humidity"), " %"),
+            "precipitation":    num(d.get("precipitation"), " mm", 1),
+            "cloud_cover":      num(d.get("cloud_cover"), " %"),
             "windspeed":        f"{d['windspeed']} km/h",
             "wind_label":       f"{d['wind_label']}",
             "winddirection":    f"{d['winddirection']}°  ({d['wind_dir_text']})",
@@ -1095,4 +1115,24 @@ class Dashboard(Base):
         self.after(0, lambda: self._topbar_status.configure(text=text))
 
     def _on_close(self):
-        self.withdraw()
+        """
+        Fecha para a bandeja quando o tray está ativo; caso contrário encerra
+        de verdade (senão o app ficaria invisível e impossível de reabrir).
+        """
+        tray_ready = bool(self.tray and getattr(self.tray, "_icon", None))
+        if tray_ready:
+            self.withdraw()
+        else:
+            self._quit_app()
+
+    def _quit_app(self):
+        """Encerramento limpo (chamado pelo tray ou pelo X sem tray)."""
+        try:
+            self.scheduler.stop()
+        except Exception:
+            pass
+        try:
+            self.quit()
+            self.destroy()
+        except Exception:
+            pass

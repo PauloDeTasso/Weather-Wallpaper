@@ -7,8 +7,8 @@ Compatível com PyInstaller (--onefile):
 
 import json
 import os
-import shutil
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +40,17 @@ DEFAULT_CONFIG = {
 
 
 def _user_config_path() -> str:
-    """Caminho gravável em APPDATA/WeatherWallpaper/config.json"""
+    """
+    Caminho gravável em %APPDATA%/WeatherWallpaper/config.json.
+
+    main.py publica builtins.APP_USER_DATA_DIR; se o módulo for usado
+    isoladamente, cai no APPDATA do usuário (nunca grava em utils/).
+    """
     import builtins
-    base = getattr(builtins, "APP_USER_DATA_DIR",
-                   os.path.dirname(os.path.abspath(__file__)))
+    base = getattr(builtins, "APP_USER_DATA_DIR", "")
+    if not base:
+        appdata = os.environ.get("APPDATA") or os.path.expanduser("~")
+        base = os.path.join(appdata, "WeatherWallpaper")
     return os.path.join(base, "config.json")
 
 
@@ -57,6 +64,7 @@ def _bundled_config_path() -> str:
 class ConfigManager:
     def __init__(self):
         self._data = {}
+        self._save_lock = threading.Lock()
         self._save_path = _user_config_path()
         self.load()
         # Auto-scan: assume fotos novas copiadas p/ images/<cond>/<periodo>
@@ -67,17 +75,40 @@ class ConfigManager:
         except Exception as e:
             logger.warning(f"[Config] sync_auto_images falhou: {e}")
 
+    def _merge(self, loaded) -> dict:
+        """Mescla um JSON carregado com os defaults, validando os tipos."""
+        if not isinstance(loaded, dict):
+            raise ValueError("config.json deve conter um objeto JSON")
+        data = {**DEFAULT_CONFIG, **loaded}
+        # Sanitiza tipos: um config editado à mão não pode derrubar o app.
+        for key in ("latitude", "longitude"):
+            try:
+                data[key] = float(data[key])
+            except (TypeError, ValueError):
+                data[key] = DEFAULT_CONFIG[key]
+        try:
+            data["update_interval_minutes"] = max(1, int(data["update_interval_minutes"]))
+        except (TypeError, ValueError):
+            data["update_interval_minutes"] = DEFAULT_CONFIG["update_interval_minutes"]
+        for key in ("auto_mode", "auto_detect_location", "start_with_windows"):
+            data[key] = bool(data[key])
+        raw_map = loaded.get("wallpaper_map")
+        data["wallpaper_map"] = {**_build_default_map()}
+        if isinstance(raw_map, dict):
+            valid = {f"{c}_{p}" for c in CONDITIONS for p in PERIODS}
+            data["wallpaper_map"].update(
+                {k: v for k, v in raw_map.items()
+                 if k in valid and isinstance(v, str)}
+            )
+        return data
+
     def load(self):
         # 1. Tenta carregar do %APPDATA% (config do usuário)
         if os.path.exists(self._save_path):
             try:
                 with open(self._save_path, "r", encoding="utf-8") as f:
                     loaded = json.load(f)
-                self._data = {**DEFAULT_CONFIG, **loaded}
-                self._data["wallpaper_map"] = {
-                    **_build_default_map(),
-                    **loaded.get("wallpaper_map", {})
-                }
+                self._data = self._merge(loaded)
                 logger.info(f"Config carregado de {self._save_path}")
                 return
             except Exception as e:
@@ -89,11 +120,7 @@ class ConfigManager:
             try:
                 with open(bundled, "r", encoding="utf-8") as f:
                     loaded = json.load(f)
-                self._data = {**DEFAULT_CONFIG, **loaded}
-                self._data["wallpaper_map"] = {
-                    **_build_default_map(),
-                    **loaded.get("wallpaper_map", {})
-                }
+                self._data = self._merge(loaded)
                 logger.info(f"Config padrão carregado de {bundled}")
                 self.save()  # copia para %APPDATA% para edições futuras
                 return
@@ -101,18 +128,32 @@ class ConfigManager:
                 logger.warning(f"Erro ao ler config empacotado: {e}")
 
         # 3. Fallback total: usa defaults hardcoded
-        self._data = dict(DEFAULT_CONFIG)
-        self._data["wallpaper_map"] = _build_default_map()
+        self._data = {**DEFAULT_CONFIG, "wallpaper_map": _build_default_map()}
         logger.info("Usando configuração padrão hardcoded.")
         self.save()
 
     def save(self):
-        try:
-            os.makedirs(os.path.dirname(self._save_path), exist_ok=True)
-            with open(self._save_path, "w", encoding="utf-8") as f:
-                json.dump(self._data, f, indent=2, ensure_ascii=False)
-        except Exception as e:
-            logger.error(f"Erro ao salvar config: {e}")
+        """
+        Grava de forma atômica (arquivo .tmp + os.replace): uma queda de
+        energia no meio da escrita não corrompe o config.json do usuário.
+        """
+        tmp_path = self._save_path + ".tmp"
+        # Scheduler e UI podem salvar ao mesmo tempo — serializa a escrita.
+        with self._save_lock:
+            try:
+                os.makedirs(os.path.dirname(self._save_path), exist_ok=True)
+                with open(tmp_path, "w", encoding="utf-8") as f:
+                    json.dump(self._data, f, indent=2, ensure_ascii=False)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_path, self._save_path)
+            except Exception as e:
+                logger.error(f"Erro ao salvar config: {e}")
+                if os.path.exists(tmp_path):
+                    try:
+                        os.remove(tmp_path)
+                    except OSError:
+                        pass
 
     def get(self, key, default=None):
         return self._data.get(key, default)

@@ -1,0 +1,4 @@
+# Dependências de desenvolvimento (build do .exe)
+-r requirements.txt
+
+pyinstaller>=6.0.0

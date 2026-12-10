@@ -44,6 +44,8 @@ CONDITIONS = [
     ("hot",           "Calor Extremo"),
 ]
 
+CONDITION_KEYS = {key for key, _ in CONDITIONS}
+
 CONDITION_EMOJIS = {
     "clear":         "☀️",
     "partly_cloudy": "⛅",
@@ -224,18 +226,26 @@ def get_weather_card_data(weather: dict) -> dict:
     time_str = weather.get("time", "")
 
     condition_key = get_condition_key(weather)
+    # O scheduler pode sobrescrever a condição (ex.: pós-chuva detectado).
+    override = weather.get("_override_condition")
+    if override in CONDITION_KEYS:
+        condition_key = override
     period_key = get_period_key(weather)
 
     # Direção do vento em texto
     def wind_direction_text(deg):
         dirs = ["Norte", "Nordeste", "Leste", "Sudeste",
                 "Sul", "Sudoeste", "Oeste", "Noroeste"]
-        idx = round(deg / 45) % 8
+        idx = int(((float(deg) % 360) / 45) + 0.5) % 8
         return dirs[idx]
 
-    # Sensação térmica simplificada (índice de calor / wind chill)
+    # Sensação térmica: usa o dado oficial da API (apparent_temperature);
+    # se não existir (formato legado), aplica a heurística antiga.
+    apparent = weather.get("apparent_temperature")
     feels = temp
-    if temp > 27 and wind < 5:
+    if isinstance(apparent, (int, float)):
+        feels = float(apparent)
+    elif temp > 27 and wind < 5:
         feels = temp + 2
     elif wind > 20:
         feels = temp - round(wind * 0.1, 1)
@@ -268,4 +278,10 @@ def get_weather_card_data(weather: dict) -> dict:
         "period_of_day":   "Dia" if is_day else "Noite",
         "api_time":        time_str,
         "wallpaper_key":   f"{condition_key}_{period_key}",
+        "humidity":        weather.get("humidity"),
+        "precipitation":   weather.get("precipitation"),
+        "cloud_cover":     weather.get("cloud_cover"),
+        "cloud_low":       weather.get("cloud_low"),
+        "cloud_mid":       weather.get("cloud_mid"),
+        "cloud_high":      weather.get("cloud_high"),
     }

@@ -1,29 +1,85 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=13&pause=1000&color=58A6FF&center=true&vCenter=true&width=500&lines=Weather+Dynamic+Wallpaper+App;Windows+11+%7C+Python+%7C+CustomTkinter;Real-time+climate+%C3%97+Visual+experience" alt="Typing SVG" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=13&pause=1000&color=58A6FF&center=true&vCenter=true&width=560&lines=Weather+Dynamic+Wallpaper+App;Windows+11+%7C+Python+%7C+CustomTkinter;Real-time+climate+%C3%97+Visual+experience" alt="Typing SVG" />
 
 # 🌤 Weather Dynamic Wallpaper
 
-> **Seu desktop respira o clima real — em tempo real.**
+**Seu desktop respira o clima real — em tempo real.**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![CustomTkinter](https://img.shields.io/badge/UI-CustomTkinter-1f6feb?style=flat-square)](https://github.com/TomSchimansky/CustomTkinter)
 [![API](https://img.shields.io/badge/API-Open--Meteo-00b4d8?style=flat-square)](https://open-meteo.com)
-[![Windows](https://img.shields.io/badge/Platform-Windows%2011-0078D4?style=flat-square&logo=windows&logoColor=white)](https://microsoft.com/windows)
-[![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](#)
-[![Status](https://img.shields.io/badge/Status-Active-3fb950?style=flat-square)](#)
+[![Platform](https://img.shields.io/badge/Windows-11-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows)
+[![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/PauloDeTasso/Weather-Wallpaper?style=flat-square&color=f5c518)](https://github.com/PauloDeTasso/Weather-Wallpaper/stargazers)
+[![Issues](https://img.shields.io/github/issues/PauloDeTasso/Weather-Wallpaper?style=flat-square)](https://github.com/PauloDeTasso/Weather-Wallpaper/issues)
+
+<br/>
+
+<img src="docs/screenshot.png" alt="Dashboard do Weather Dynamic Wallpaper" width="860" />
+
+<sub>Painel de clima + wallpaper ativo + controles (tema escuro, CustomTkinter)</sub>
 
 </div>
 
 ---
 
-## 📌 Sobre o Projeto
+## 📌 Sobre o projeto
 
-O **Weather Dynamic Wallpaper** é uma aplicação desktop para Windows 11 que monitora as condições climáticas em tempo real e troca automaticamente o papel de parede do sistema de acordo com o **clima atual** e o **período do dia**.
+O **Weather Dynamic Wallpaper** é um aplicativo desktop para **Windows 11** que consulta o clima em tempo real na API [Open‑Meteo](https://open-meteo.com) e troca automaticamente o papel de parede de acordo com:
 
-A ideia nasce de uma percepção simples: a experiência visual do seu desktop pode ser tão dinâmica quanto o mundo lá fora. Uma manhã chuvosa merece um fundo diferente de uma tarde ensolarada — e este sistema faz exatamente isso, de forma autônoma, elegante e totalmente personalizável.
+- a **condição climática** atual (céu limpo, chuva, tempestade, neblina, neve…);
+- o **período do dia** (amanhecer, manhã, tarde, anoitecer, noite, madrugada).
 
-> Desenvolvido como projeto de vitrine por **Paulo de Tasso**, estudante do 7º período de Engenharia de Software na **Estácio — Rio de Janeiro**, demonstrando integração de APIs, arquitetura modular, programação concorrente e desenvolvimento de interfaces gráficas modernas com Python.
+São **66 slots de imagem** (11 condições × 6 períodos). O app resolve a combinação sozinho, com fallback inteligente quando falta alguma foto, e roda em segundo plano com ícone na bandeja do Windows.
+
+> Projeto de vitrine de **Paulo de Tasso**, estudante de Engenharia de Software na **Estácio — Rio de Janeiro**, demonstrando integração com API REST, arquitetura em camadas, concorrência com threads e interface moderna com Python.
+
+---
+
+## 📑 Índice
+
+- [Como funciona](#-como-funciona)
+- [Funcionalidades](#-funcionalidades)
+- [Períodos e condições](#-períodos-e-condições)
+- [Instalação](#-instalação)
+- [Gerar o executável (.exe)](#-gerar-o-executável-exe)
+- [Como usar](#-como-usar)
+- [Imagens por convenção de pastas](#-imagens-por-convenção-de-pastas)
+- [Transferir imagens entre PCs (.zip)](#-transferir-imagens-entre-pcs-zip)
+- [Painel de dados da API](#-painel-de-dados-da-api)
+- [Estrutura do projeto](#-estrutura-do-projeto)
+- [Solução de problemas](#-solução-de-problemas)
+- [Conceitos técnicos](#-conceitos-técnicos)
+- [Roadmap](#-roadmap)
+- [Contribuição](#-contribuição)
+- [Autor e licença](#-autor-e-licença)
+
+---
+
+## ⚙️ Como funciona
+
+```mermaid
+flowchart LR
+    A[⏱️ Scheduler<br/>a cada N minutos] --> B[🌐 Open-Meteo<br/>clima atual]
+    B --> C[🧠 Weather Mapper<br/>condição + período]
+    C --> D{Imagem do slot<br/>existe?}
+    D -- Sim --> E[🖼️ Aplica wallpaper<br/>SystemParametersInfoW]
+    D -- Não --> F[🔁 Fallback<br/>outro período → condição parecida]
+    F --> E
+    E --> G[🖥️ Desktop + 🧾 Tray<br/>status atualizado]
+```
+
+1. O **scheduler** consulta a Open‑Meteo (com 3 tentativas e timeout).
+2. O **mapper** converte o código WMO em uma condição e calcula o período do dia pelo horário local.
+3. O **image store** procura a foto em `images/<condição>/<período>.<ext>`.
+4. Se o slot estiver vazio, entra o **fallback**: outro período da mesma condição → condição parecida → `clear_morning`.
+5. O **wallpaper controller** aplica a imagem via Win32 API, sem reiniciar o Explorer.
+6. A **interface** e o **tray** refletem o status em tempo real.
+
+> **Pós‑chuva inteligente:** quando a condição anterior era `rain`/`storm` e a nova é `clear`/`partly_cloudy`, o app usa automaticamente o slot `post_rain_*`.
+
+> **Correção de nuvens altas:** o código WMO pode indicar “nublado” por causa de cirrus finos. O app olha a cobertura de nuvens **baixas + médias**: menos de 20% → céu limpo; menos de 50% → parcialmente nublado.
 
 ---
 
@@ -31,303 +87,344 @@ A ideia nasce de uma percepção simples: a experiência visual do seu desktop p
 
 | Funcionalidade | Descrição |
 |---|---|
-| 🌐 **API Open-Meteo** | Dados climáticos em tempo real, gratuita, sem API key |
-| 🕐 **6 Períodos do Dia** | Amanhecer, Manhã, Tarde, Anoitecer, Noite, Madrugada |
-| 🌦️ **11 Condições Climáticas** | Limpo, Nublado, Chuva, Tempestade, Pós-chuva, Neblina, Neve, Vento, Frio, Calor |
-| 🖼️ **66 Slots de Imagem** | Um para cada combinação condição × período |
-| 📂 **Seleção Individual** | Botão por imagem: copia a foto para `images/<condição>/<período>` automaticamente |
-| 📦 **Exportar/Importar .zip** | Leva todas as imagens e o mapa dos 66 slots de um PC para outro em um único arquivo |
-| 📊 **Painel de Dados** | Todos os dados da API exibidos de forma legível e formatada |
-| 🌈 **Pós-Chuva Inteligente** | Detecta automaticamente a transição chuva → céu aberto |
-| ⏱️ **Contador Regressivo** | Mostra o tempo até a próxima atualização em tempo real |
-| 📍 **Geolocalização** | Detecta sua localização automaticamente via IP |
-| 🖥️ **System Tray** | Roda em segundo plano com ícone na bandeja do Windows |
-| 🚀 **Iniciar com Windows** | Integração com o registro do sistema operacional |
-| 🔄 **Retry Automático** | Resiliência a falhas de rede com cache do último wallpaper |
+| 🌐 **Open‑Meteo** | Clima atual gratuito, sem chave de API |
+| 🕐 **6 períodos do dia** | Amanhecer, manhã, tarde, anoitecer, noite e madrugada |
+| 🌦️ **11 condições** | Limpo, parcialmente nublado, nublado, chuva, tempestade, pós‑chuva, neblina, neve, vento, frio e calor |
+| 🖼️ **66 slots** | Uma imagem para cada combinação condição × período |
+| 🧠 **Pós‑chuva automático** | Detecta a transição chuva → céu aberto |
+| 🪄 **Correção de nuvens** | Usa camadas baixa/média para não confundir cirrus com céu nublado |
+| 📂 **Seleção por slot** | Botão **📂 Escolher** copia a foto para `images/<condição>/<período>` |
+| 📦 **Exportar / importar .zip** | Leva imagens + mapa dos 66 slots de um PC para outro |
+| 📊 **Painel de dados** | Temperatura, sensação térmica, umidade, chuva, vento, nebulosidade e mais |
+| ⏱️ **Contador regressivo** | Mostra o tempo até a próxima atualização |
+| 📍 **Geolocalização por IP** | Detecta a cidade automaticamente (com *snap* para cidade conhecida) |
+| 🖥️ **Bandeja do Windows** | Continua rodando em segundo plano |
+| 🚀 **Iniciar com o Windows** | Registro em `HKCU\...\Run` |
+| 🔁 **Resiliência** | Retry automático, fallback em cascata e cache do último wallpaper |
+| 💾 **Config atômica** | Escrita com `.tmp` + `os.replace`, sem risco de corromper o JSON |
 
 ---
 
-## 🕐 Períodos do Dia
+## 🕐 Períodos e condições
 
-```
-🌅 Amanhecer   05:00 – 07:00
-🌄 Manhã       07:00 – 12:00
-☀️  Tarde       12:00 – 17:00
-🌇 Anoitecer   17:00 – 18:00
-🌃 Noite       18:00 – 00:00
-🌌 Madrugada   00:00 – 05:00
-```
+### Períodos do dia
 
----
+| Chave | Nome | Faixa horária |
+|---|---|---|
+| `dawn` | 🌅 Amanhecer | 05:00 – 07:00 |
+| `morning` | 🌄 Manhã | 07:00 – 12:00 |
+| `afternoon` | ☀️ Tarde | 12:00 – 17:00 |
+| `dusk` | 🌇 Anoitecer | 17:00 – 18:00 |
+| `night` | 🌃 Noite | 18:00 – 00:00 |
+| `midnight` | 🌌 Madrugada | 00:00 – 05:00 |
 
-## 🌦️ Condições Climáticas
+### Condições climáticas
 
-```
-☀️  Céu Limpo           — WMO code 0–1
-⛅  Parcialmente Nublado — WMO code 2
-☁️  Nublado              — WMO code 3
-🌧️  Chuva                — WMO code 51–67, 80–82
-⛈️  Tempestade           — WMO code 95–99
-🌈  Pós-Chuva            — Transição chuva → limpo (detectada automaticamente)
-🌫️  Neblina              — WMO code 45–48
-❄️  Neve                 — WMO code 71–77, 85–86
-💨  Vento Forte          — Vento > 25 km/h em céu aberto
-🧊  Frio                 — Temperatura ≤ 10°C em céu aberto
-🔥  Calor Extremo        — Temperatura ≥ 35°C em céu aberto
-```
+| Chave | Condição | Regra |
+|---|---|---|
+| `clear` | ☀️ Céu limpo | WMO 0–1 |
+| `partly_cloudy` | ⛅ Parcialmente nublado | WMO 2 |
+| `cloudy` | ☁️ Nublado | WMO 3 |
+| `rain` | 🌧️ Chuva | WMO 51–67, 80–82 |
+| `storm` | ⛈️ Tempestade | WMO 95–99 |
+| `post_rain` | 🌈 Pós‑chuva | Transição chuva/tempestade → limpo/parcial |
+| `fog` | 🌫️ Neblina | WMO 45–48 |
+| `snow` | ❄️ Neve | WMO 71–77, 85–86 |
+| `windy` | 💨 Vento forte | > 25 km/h em céu aberto/parcial |
+| `cold` | 🧊 Frio | ≤ 10 °C em céu aberto/parcial |
+| `hot` | 🔥 Calor extremo | ≥ 35 °C em céu aberto |
 
----
-
-## 🏗️ Arquitetura
-
-```
-weather-wallpaper-app/
-│
-├── 📄 main.py                     ← Ponto de entrada
-├── 📄 config.json                 ← Configurações persistentes
-├── 📄 WeatherWallpaper.spec       ← Configuração de build (PyInstaller)
-│
-├── 📁 core/
-│   ├── weather_api.py             ← Integração Open-Meteo (retry, cache)
-│   ├── weather_mapper.py          ← Lógica de mapeamento clima → wallpaper
-│   ├── wallpaper_controller.py    ← API nativa Windows (SystemParametersInfoW)
-│   └── scheduler.py               ← Loop concorrente com threading
-│
-├── 📁 ui/
-│   ├── dashboard.py               ← Interface gráfica (CustomTkinter)
-│   └── tray.py                    ← Ícone na bandeja do sistema
-│
-├── 📁 utils/
-│   ├── config_manager.py          ← Leitura/escrita de configurações JSON
-│   ├── image_store.py             ← Resolve fotos por convenção images/<cond>/<período>
-│   ├── image_transfer.py          ← Exportar/importar todas as imagens em .zip
-│   ├── location_helper.py         ← Geolocalização por IP
-│   └── startup_manager.py         ← Registro do Windows (startup)
-│
-└── 📁 images/
-    ├── <condição>/<período>.<ext> ← fotos automáticas (fonte oficial)
-    └── _extras/                   ← imagens sobressalentes (ignoradas no scan)
-```
+A chave final do slot é `{condição}_{período}` — por exemplo, `rain_morning`.
 
 ---
 
-## 📊 Dados Exibidos da API
+## 🚀 Instalação
 
-O painel de clima apresenta todos os campos do JSON retornado pela Open-Meteo de forma legível e organizada:
-
-| Campo JSON | Como é exibido |
-|---|---|
-| `weathercode` | Código WMO + descrição oficial em PT-BR |
-| `temperature` | Temperatura atual + Sensação térmica calculada |
-| `windspeed` | Velocidade em km/h + Intensidade (Calmo / Fraco / Moderado / Forte…) |
-| `winddirection` | Graus + Rosa dos ventos (Norte, Nordeste, Sul, Sudoeste…) |
-| `is_day` | ☀️ Dia ou 🌙 Noite |
-| `time` | Horário exato da última leitura |
-| *(calculado)* | Período do dia baseado no horário local do sistema |
-| *(calculado)* | Chave do wallpaper ativo no momento |
-
----
-
-## ⚙️ Instalação e Build
-
-> **Pré-requisitos:** [Python 3.10+](https://www.python.org/downloads/) instalado no Windows 11  
-> Durante a instalação do Python, marque a opção **"Add Python to PATH"**
-
----
-
-### 1. Clone o repositório
+> **Pré‑requisitos:** [Python 3.10+](https://www.python.org/downloads/) no Windows 11.
+> Durante a instalação, marque **“Add Python to PATH”**.
 
 ```bash
-git clone https://github.com/seu-usuario/weather-wallpaper-app.git
-cd weather-wallpaper-app
-```
+# 1. Clone o repositório
+git clone https://github.com/PauloDeTasso/Weather-Wallpaper.git
+cd Weather-Wallpaper
 
----
+# 2. Crie e ative um ambiente virtual (recomendado)
+py -m venv venv
+venv\Scripts\activate
 
-### 2. Instale as dependências
-
-```bash
+# 3. Instale as dependências
 pip install -r requirements.txt
-```
 
----
-
-### 3. Rode em modo desenvolvimento *(opcional)*
-
-Para testar antes de gerar o `.exe`:
-
-```bash
+# 4. Rode em modo desenvolvimento
 python main.py
 ```
 
+### Dependências
+
+| Pacote | Para quê |
+|---|---|
+| `customtkinter >= 5.2` | Interface gráfica moderna |
+| `Pillow >= 10.0` | Preview das imagens e ícone do tray |
+| `requests >= 2.31` | Chamadas à Open‑Meteo e geolocalização |
+| `pystray >= 0.19` | Ícone na bandeja do sistema |
+| `pyinstaller >= 6.0` | Apenas para gerar o `.exe` (ver `requirements-dev.txt`) |
+
 ---
 
-### 4. Gere o executável `.exe`
+## 📦 Gerar o executável (.exe)
 
-**4.1 — Instale o PyInstaller:**
-
-```bash
-pip install pyinstaller
-```
-
-**4.2 — Gere o `.exe` usando o arquivo `.spec` incluído no projeto:**
+O script `package.py` automatiza tudo: build com PyInstaller + cópia das imagens para `dist/`.
 
 ```bash
-pyinstaller WeatherWallpaper.spec
+# instala também o PyInstaller
+pip install -r requirements-dev.txt
+
+# build + sincronização de images/ → dist/images/
+python package.py
 ```
 
-> O `.spec` já está pré-configurado com todas as dependências, assets e flags corretas.  
-> Não é necessário nenhum parâmetro adicional.
+Saída esperada:
 
-**4.3 — Aguarde o build terminar. A estrutura gerada será:**
-
-```
+```text
 dist/
-└── WeatherWallpaper/
-    ├── WeatherWallpaper.exe   ← executável principal
-    ├── _internal/             ← dependências internas (não apagar)
+├── WeatherWallpaper.exe   ← executável (sem console)
+└── images/                ← fonte oficial das fotos (lado a lado)
+    ├── clear/
+    ├── rain/
     └── ...
 ```
 
-**4.4 — Execute:**
+> A instalação são **dois itens que andam juntos**: `WeatherWallpaper.exe` + `images/`.
+> Copie os dois para qualquer pasta — o app funciona sem Python instalado.
+> Para apenas sincronizar imagens já existentes, use `python package.py --no-build`.
 
-Clique duplo em `WeatherWallpaper.exe` — abre direto, sem janela de console.
+Se você mover o `.exe` e a inicialização automática ficar apontando para o caminho antigo, rode:
 
----
-
-### 5. Distribuição *(opcional)*
-
-Para compartilhar ou mover o app para outra pasta:
-
-- Copie a pasta **`dist/WeatherWallpaper/`** inteira para onde quiser
-- O app funciona em qualquer local — **não depende do Python instalado**
-- As configurações do usuário são salvas automaticamente em:
-
-```
-C:\Users\SeuNome\AppData\Roaming\WeatherWallpaper\
-├── config.json            ← configurações e mapeamento de imagens
-└── weather_wallpaper.log  ← log de execução
-```
-
-> Para migrar **somente as imagens e o mapa dos slots** entre PCs, use os botões
-> **📤 Exportar .zip** / **📥 Importar .zip** na aba de imagens — veja a seção
-> [Transferir imagens entre PCs](#-transferir-imagens-entre-pcs-zip).
-
----
-
-### Dependências
-
-```
-customtkinter >= 5.2.0
-Pillow        >= 10.0.0
-requests      >= 2.31.0
-pystray       >= 0.19.0
-pyinstaller   >= 6.0.0     ← apenas para build
+```bash
+python fix_registry.py
 ```
 
 ---
 
-## 🖼️ Como Usar
+## 🖱️ Como usar
 
-1. Execute `WeatherWallpaper.exe` (ou `python main.py` em modo dev)
-2. Na aba **⚙️ Configurações**, insira sua latitude e longitude
-   *(ou clique em "📡 Detectar automaticamente")*
-3. Na aba **🖼️ Imagens por Condição**, clique em **📂 Escolher** em cada linha.
-   A foto escolhida é **copiada** para `images/<condição>/<período>.<ext>`
-   (o arquivo original não é movido nem alterado)
-4. Clique em **▶ Iniciar** — o sistema começa a monitorar e trocar o wallpaper automaticamente
-5. O app minimiza para a bandeja do sistema e continua rodando em segundo plano
+1. Execute `WeatherWallpaper.exe` (ou `python main.py` em desenvolvimento).
+2. Em **⚙️ Configurações**, informe latitude e longitude — ou clique em **📡 Detectar Minha Localização**.
+3. Em **🖼️ Imagens por Condição**, clique em **📂 Escolher** nos slots que quiser personalizar.
+4. Clique em **▶ Iniciar**. O app passa a monitorar o clima e troca o wallpaper sozinho.
+5. Feche a janela pelo **X**: o app vai para a **bandeja do Windows** e continua ativo.
+6. Use o menu do tray para **Abrir Painel**, **Atualizar Agora**, **Pausar/Retomar** ou **Sair**.
 
-> **✖ Limpar:** remove o override manual. Se a imagem estiver dentro de `images/`,
-> a cópia é apagada (com confirmação); o arquivo original escolhido por você
-> fora de `images/` nunca é apagado.
+> **✖ Limpar** remove o override manual do slot. Se a imagem estiver dentro de `images/`,
+> a cópia é apagada (com confirmação); o arquivo original escolhido fora de `images/` nunca é tocado.
+
+### Onde ficam os arquivos do usuário
+
+```text
+%APPDATA%\WeatherWallpaper\
+├── config.json            ← configurações e mapa dos 66 slots
+└── weather_wallpaper.log  ← log de execução (útil para diagnosticar)
+```
+
+O `config.json` da raiz do projeto é apenas o **padrão empacotado**; ele nunca é alterado em tempo de execução.
+
+---
+
+## 🖼️ Imagens por convenção de pastas
+
+A fonte oficial é a pasta `images/` ao lado do executável (ou a raiz do projeto em modo dev):
+
+```text
+images/
+├── clear/
+│   ├── dawn.png
+│   ├── morning.png
+│   ├── afternoon.png
+│   ├── dusk.png
+│   ├── night.jpg
+│   └── midnight.png
+├── rain/
+│   └── morning.jpg
+├── storm/
+│   └── night.png
+├── _extras/               ← sobressalentes (ignoradas no scan, incluídas no ZIP)
+└── ...
+```
+
+Regras:
+
+- **1 arquivo por slot.** Se houver mais de uma extensão, vale a prioridade
+  `.jpg > .jpeg > .png > .bmp`.
+- Extensões aceitas: `.jpg .jpeg .png .bmp`.
+- Basta copiar a foto com o nome do período e clicar em **🔄 Re-escanear** (ou aguardar a próxima atualização).
+- A pasta `assets/` ainda é aceita como **fallback legado** (menor prioridade).
+- Dentro do `.exe`, o app também procura no bundle e em `%APPDATA%\WeatherWallpaper\images\`.
 
 ---
 
 ## 📦 Transferir imagens entre PCs (.zip)
 
-O estado das imagens pode ser levado de um computador para outro em um único
-arquivo **ZIP** (padrão aberto PKZIP, compatível com 7-Zip, WinRAR etc.).
-
 ### Exportar (PC de origem)
 
-1. Abra a aba **🖼️ Imagens por Condição**
-2. Clique em **📤 Exportar .zip**
-3. Escolha a pasta e o nome do arquivo (padrão:
-   `weather-wallpaper-images-AAAAMMDD-HHMM.zip`)
-4. O ZIP é criado com **todas as imagens de `images/`** + o mapa dos 66 slots
+1. Abra **🖼️ Imagens por Condição**.
+2. Clique em **📤 Exportar .zip**.
+3. Escolha pasta e nome (padrão `weather-wallpaper-images-AAAAMMDD-HHMM.zip`).
 
 ### Importar (PC de destino)
 
-1. Copie o `.zip` para o outro PC (pendrive, rede, nuvem…)
-2. Abra a aba **🖼️ Imagens por Condição**
-3. Clique em **📥 Importar .zip** e selecione o arquivo
-4. Confirme — as imagens dos slots presentes no ZIP substituem as locais;
-   slots ausentes permanecem como estão
-5. A tela é atualizada automaticamente; use **🔄 Re-escanear** a qualquer momento
+1. Copie o `.zip` para o outro PC.
+2. Abra **🖼️ Imagens por Condição** → **📥 Importar .zip**.
+3. Confirme: as imagens dos slots presentes no arquivo substituem as locais; slots ausentes permanecem como estão.
+4. A tela se atualiza sozinha (ou use **🔄 Re-escanear**).
 
-### O que há dentro do ZIP
+### Conteúdo do ZIP
 
-```
+```text
 weather-wallpaper-images-AAAAMMDD-HHMM.zip
-├── manifest.json          ← versão do formato, data, contagens
+├── manifest.json          ← versão do formato, data e contagens
 ├── wallpaper_map.json     ← mapa dos 66 slots (caminhos relativos)
 └── images/
     ├── clear/morning.png
     ├── rain/night.jpg
-    └── _extras/...        ← imagens extras (opcional)
+    └── _extras/...
 ```
 
-**Regras e garantias:**
+**Garantias do formato:**
 
-- Apenas extensões suportadas são incluídas: `.jpg .jpeg .png .bmp`
-- O mapa usa caminhos **relativos** (`images/...`) → funciona em qualquer PC,
-  sem depender de `C:\Users\...`
-- Uma foto manual escolhida fora de `images/` é incluída no ZIP no caminho
-  canônico do slot, sem alterar o arquivo original
-- Na importação, todos os caminhos são validados contra *zip slip* (`../`);
-  nada é gravado fora de `images/`
-- Se o ZIP trouxer o mesmo slot em duas extensões, vale a prioridade do app:
-  `.jpg > .jpeg > .png > .bmp`
-- O arquivo é gerado primeiro como `.part` e só é renomeado ao final
-  (exportação interrompida não deixa ZIP corrompido)
+- Caminhos **relativos** (`images/...`) — funciona em qualquer PC.
+- Validação contra *zip slip* (`../`): nada é gravado fora de `images/`.
+- Foto manual externa é incluída no caminho canônico do slot, sem alterar o original.
+- Exportação grava primeiro um `.part` e só renomeia no final — ZIP interrompido não fica corrompido.
+- Formato PKZIP aberto: inspecionável com 7‑Zip, WinRAR etc.
 
 ---
 
-## 🔬 Conceitos Técnicos Demonstrados
+## 📊 Painel de dados da API
 
-- **Integração com API REST** — consumo, parsing e tratamento de erros com retry automático
-- **Programação Concorrente** — threads independentes para scheduler, tray e UI (thread-safety via `after()`)
-- **Arquitetura em Camadas** — separação clara entre `core`, `ui` e `utils`
-- **Persistência de Estado** — configurações salvas em JSON com merge inteligente de defaults
-- **Interoperabilidade com SO** — chamada direta à Win32 API via `ctypes` sem dependências externas
-- **Empacotamento com PyInstaller** — `.spec` customizado, `resource_path()`, dados gravados em `%APPDATA%`
-- **Portabilidade de estado** — mapa com caminhos relativos + exportação/importação `.zip` com proteção contra *zip slip*
-- **Design de Interface Moderno** — dark mode com CustomTkinter, badges coloridos, tabview, scrollable frames
-- **Resiliência** — retry automático, fallback em cascata entre condições, cache do último wallpaper válido
+| Campo | Como é exibido |
+|---|---|
+| `weather_code` | Código WMO + descrição oficial em PT‑BR |
+| `temperature_2m` | Temperatura atual |
+| `apparent_temperature` | Sensação térmica oficial da API |
+| `relative_humidity_2m` | Umidade relativa (%) |
+| `precipitation` | Precipitação (mm) |
+| `cloud_cover` | Nebulosidade total (%) |
+| `wind_speed_10m` | Velocidade + intensidade (Calmo / Fraco / Moderado / Forte…) |
+| `wind_direction_10m` | Graus + rosa dos ventos (Norte, Nordeste, Sul…) |
+| `is_day` | ☀️ Dia ou 🌙 Noite |
+| `time` | Horário exato da última leitura |
+| *(calculado)* | Período do dia (hora local do sistema) |
+| *(calculado)* | Chave do wallpaper ativo |
 
 ---
 
-## 👨‍💻 Autor
+## 🏗️ Estrutura do projeto
+
+```text
+Weather-Wallpaper/
+│
+├── main.py                     ← ponto de entrada (logging + %APPDATA%)
+├── config.json                 ← configuração padrão empacotada
+├── WeatherWallpaper.spec       ← spec oficial do PyInstaller
+├── package.py                  ← build + sincronização de images/ → dist/
+├── fix_registry.py             ← corrige a entrada de inicialização do Windows
+├── requirements.txt            ← dependências de execução
+├── requirements-dev.txt        ← dependências de build
+├── docs/screenshot.png         ← captura usada no README
+│
+├── core/
+│   ├── weather_api.py          ← Open-Meteo (retry, timeout, camadas de nuvem)
+│   ├── weather_mapper.py       ← clima → condição + período + dados formatados
+│   ├── wallpaper_controller.py ← SystemParametersInfoW (Win32)
+│   └── scheduler.py            ← loop em thread própria + fallback + pós-chuva
+│
+├── ui/
+│   ├── dashboard.py            ← interface CustomTkinter (3 abas)
+│   └── tray.py                 ← ícone e menu da bandeja
+│
+├── utils/
+│   ├── config_manager.py       ← config atômica + auto-scan de imagens
+│   ├── image_store.py          ← resolve images/<cond>/<período>
+│   ├── image_transfer.py       ← copiar slot + exportar/importar .zip
+│   ├── location_helper.py      ← geolocalização por IP + snap de cidade
+│   └── startup_manager.py      ← registro do Windows (iniciar com o sistema)
+│
+├── images/                     ← wallpapers do usuário (fonte oficial)
+└── assets/                     ← fallback legado
+```
+
+---
+
+## 🧰 Solução de problemas
+
+| Sintoma | O que fazer |
+|---|---|
+| **O app não abre** | Rode `python main.py` no terminal para ver o erro; confira `%APPDATA%\WeatherWallpaper\weather_wallpaper.log` |
+| **Wallpaper não muda** | Verifique se o modo automático está ligado, se há imagem para o slot e se o intervalo é > 0 |
+| **“Nenhuma imagem mapeada”** | Coloque a foto em `images/<condição>/<período>.<ext>` e clique em **🔄 Re-escanear** |
+| **Clima errado** | Confira lat/lon na aba Configurações e use **🔍 Testar Conexão** |
+| **Ícone do tray não aparece** | Verifique `pystray` instalado; no Windows 11 ele pode ficar no menu “^” da bandeja |
+| **Iniciar com Windows não funciona** | A entrada fica em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; após mover o `.exe`, rode `python fix_registry.py` |
+| **SmartScreen bloqueia o .exe** | Normal para executável sem assinatura: **Mais informações → Executar assim mesmo** |
+| **API fora do ar** | O app mantém o último wallpaper válido e tenta novamente no próximo ciclo |
+
+---
+
+## 🔬 Conceitos técnicos demonstrados
+
+- **API REST** — consumo, parsing, timeout, retry e tratamento de erros HTTP.
+- **Programação concorrente** — scheduler, tray e UI em threads separadas; UI atualizada via `after()`.
+- **Arquitetura em camadas** — `core`, `ui` e `utils` com responsabilidades claras.
+- **Persistência de estado** — JSON com merge de defaults, sanitização e escrita atômica.
+- **Interoperabilidade com o SO** — Win32 via `ctypes` e registro do Windows via `winreg`.
+- **Empacotamento** — PyInstaller onefile, `resource_path()` e dados do usuário em `%APPDATA%`.
+- **Portabilidade de estado** — mapa relativo + exportação/importação `.zip` com proteção contra *zip slip*.
+- **UI moderna** — dark mode, badges, tabview e frames roláveis com CustomTkinter.
+- **Resiliência** — retry, fallback em cascata e cache do último wallpaper.
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] Suporte a múltiplos monitores
+- [ ] Cache local da previsão para uso offline
+- [ ] Mais temas de interface (claro/escuro)
+- [ ] Internacionalização PT‑BR / EN
+- [ ] Testes automatizados do mapper e do image store
+- [ ] Instalador (`.msi`/Inno Setup) com atalho no menu Iniciar
+
+---
+
+## 🤝 Contribuição
+
+1. Faça um fork do projeto.
+2. Crie uma branch: `git checkout -b feat/minha-melhoria`.
+3. Commit suas mudanças: `git commit -m "feat: minha melhoria"`.
+4. Envie: `git push origin feat/minha-melhoria`.
+5. Abra um Pull Request.
+
+Encontrou um bug ou tem uma ideia? Abra uma [issue](https://github.com/PauloDeTasso/Weather-Wallpaper/issues).
+
+---
+
+## 👨‍💻 Autor e licença
 
 <div align="center">
 
 ### Paulo de Tasso
-**Engenharia de Software — 7º Período**
+**Engenharia de Software — 7º período**
 Estácio · Rio de Janeiro, RJ — Brasil
 
-*"Transformando dados climáticos em experiências visuais."*
+*“Transformando dados climáticos em experiências visuais.”*
 
-[![GitHub](https://img.shields.io/badge/GitHub-@seu--usuario-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/seu-usuario)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Paulo%20de%20Tasso-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://linkedin.com/in/seu-perfil)
+[![GitHub](https://img.shields.io/badge/GitHub-PauloDeTasso-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/PauloDeTasso)
 
 </div>
 
----
+Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE).
 
-## 📄 Licença
-
-Distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais informações.
+> As imagens de wallpaper incluídas são fornecidas pelo autor/usuário do repositório
+> e podem ter licenças próprias — verifique antes de redistribuí-las.
 
 ---
 
