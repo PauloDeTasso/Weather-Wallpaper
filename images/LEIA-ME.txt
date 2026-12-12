@@ -23,6 +23,8 @@ PARA TROCAR UMA FOTO:
 BOTÃO 📂 ESCOLHER (na aba "Imagens por Condição"):
   - A imagem escolhida é COPIADA para images/<condição>/<período>.<ext>.
   - O arquivo original NÃO é movido nem alterado.
+  - O seletor abre na ÚLTIMA PASTA usada (lembrada no config.json), então
+    você não precisa navegar de novo para cada slot/clima/período.
   - O mapa passa a guardar o caminho relativo (images/...), que funciona
     em qualquer computador.
   - Remover variantes: se o slot tinha morning.png e você escolhe .jpg,

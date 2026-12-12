@@ -21,6 +21,7 @@ FORMAS DE MAPEAR UMA FOTO:
      e use 🔄 Re-escanear pastas.
   2. Manual: aba "Imagens por Condição" → 📂 Escolher.
      A imagem é COPIADA para o slot oficial; o original não é alterado.
+     O seletor reabre na última pasta usada (lembrada no config.json).
      ✖ Limpar remove o override (e a cópia dentro de images/, se houver).
 
 TRANSFERIR ENTRE PCs (novo):

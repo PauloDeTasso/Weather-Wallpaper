@@ -20,6 +20,7 @@ images/<condição>/<período>.<ext>
    e use **🔄 Re-escanear pastas**.
 2. **Manual:** aba *Imagens por Condição* → **📂 Escolher**.
    A foto é copiada para o slot oficial (o original não é alterado).
+   O seletor reabre na última pasta usada (lembrada no `config.json`).
    **✖** remove o override e a cópia, com confirmação.
 
 ## Transferir imagens entre PCs
