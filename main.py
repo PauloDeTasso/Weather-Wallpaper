@@ -10,6 +10,8 @@ import os
 import threading
 import logging
 
+APP_VERSION = "1.1.0"
+
 
 # ── Resolver caminhos de recursos empacotados no .exe ──────────────
 def resource_path(relative: str) -> str:
@@ -54,7 +56,9 @@ logger = logging.getLogger(__name__)
 
 
 def main():
-    logger.info("=== Weather Dynamic Wallpaper App iniciado ===")
+    logger.info(f"=== Weather Dynamic Wallpaper App v{APP_VERSION} iniciado ===")
+    logger.info(f"executável     = {sys.executable}")
+    logger.info(f"frozen         = {bool(getattr(sys, 'frozen', False))}")
     logger.info(f"user_data_dir  = {user_data_dir()}")
     logger.info(f"resource_base  = {resource_path('.')}")
 

@@ -829,8 +829,15 @@ class Dashboard(Base):
         Assim o mapa guarda um caminho relativo e o estado é transferível
         entre PCs via exportar/importar .zip.
         """
-        current_abs = _resolve_existing(var.get())
-        init_dir = os.path.dirname(current_abs) if current_abs else os.path.expanduser("~")
+        # Abre na última pasta usada em «📂 Escolher» (lembrada no config).
+        # Fallbacks: pasta da imagem atual do slot → Pictures → home.
+        init_dir = self.config_mgr.last_image_dir
+        if not (init_dir and os.path.isdir(init_dir)):
+            current_abs = _resolve_existing(var.get())
+            init_dir = os.path.dirname(current_abs) if current_abs else ""
+        if not (init_dir and os.path.isdir(init_dir)):
+            pictures = os.path.join(os.path.expanduser("~"), "Pictures")
+            init_dir = pictures if os.path.isdir(pictures) else os.path.expanduser("~")
 
         path = filedialog.askopenfilename(
             title=f"Escolher imagem para  →  {key}",
@@ -845,6 +852,9 @@ class Dashboard(Base):
         )
         if not path:
             return
+
+        # Guarda a pasta da imagem escolhida para os próximos slots.
+        self.config_mgr.last_image_dir = os.path.dirname(os.path.abspath(path))
 
         parts = key.rsplit("_", 1)
         if len(parts) != 2:

@@ -94,6 +94,7 @@ flowchart LR
 | 🧠 **Pós‑chuva automático** | Detecta a transição chuva → céu aberto |
 | 🪄 **Correção de nuvens** | Usa camadas baixa/média para não confundir cirrus com céu nublado |
 | 📂 **Seleção por slot** | Botão **📂 Escolher** copia a foto para `images/<condição>/<período>` |
+| 🧭 **Última pasta lembrada** | O seletor reabre na pasta da última imagem escolhida, sem navegar de novo a cada slot |
 | 📦 **Exportar / importar .zip** | Leva imagens + mapa dos 66 slots de um PC para outro |
 | 📊 **Painel de dados** | Temperatura, sensação térmica, umidade, chuva, vento, nebulosidade e mais |
 | ⏱️ **Contador regressivo** | Mostra o tempo até a próxima atualização |
@@ -211,6 +212,7 @@ python fix_registry.py
 1. Execute `WeatherWallpaper.exe` (ou `python main.py` em desenvolvimento).
 2. Em **⚙️ Configurações**, informe latitude e longitude — ou clique em **📡 Detectar Minha Localização**.
 3. Em **🖼️ Imagens por Condição**, clique em **📂 Escolher** nos slots que quiser personalizar.
+   O seletor abre na **última pasta usada** (salva em `config.json`), então você escolhe várias fotos do mesmo diretório sem navegar de novo.
 4. Clique em **▶ Iniciar**. O app passa a monitorar o clima e troca o wallpaper sozinho.
 5. Feche a janela pelo **X**: o app vai para a **bandeja do Windows** e continua ativo.
 6. Use o menu do tray para **Abrir Painel**, **Atualizar Agora**, **Pausar/Retomar** ou **Sair**.
@@ -365,6 +367,7 @@ Weather-Wallpaper/
 | **Clima errado** | Confira lat/lon na aba Configurações e use **🔍 Testar Conexão** |
 | **Ícone do tray não aparece** | Verifique `pystray` instalado; no Windows 11 ele pode ficar no menu “^” da bandeja |
 | **Iniciar com Windows não funciona** | A entrada fica em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; após mover o `.exe`, rode `python fix_registry.py` |
+| **Quero saber se estou na versão atual** | No log, procure a linha `=== Weather Dynamic Wallpaper App v1.1.0 iniciado ===` e `frozen = True`; se a versão for antiga, gere o `.exe` novamente com `python package.py` |
 | **SmartScreen bloqueia o .exe** | Normal para executável sem assinatura: **Mais informações → Executar assim mesmo** |
 | **API fora do ar** | O app mantém o último wallpaper válido e tenta novamente no próximo ciclo |
 

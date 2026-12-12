@@ -34,6 +34,7 @@ DEFAULT_CONFIG = {
     "auto_mode": True,
     "start_with_windows": False,
     "wallpaper_map": _build_default_map(),
+    "last_image_dir": "",
     "last_weather": None,
     "last_wallpaper": None,
 }
@@ -92,6 +93,8 @@ class ConfigManager:
             data["update_interval_minutes"] = DEFAULT_CONFIG["update_interval_minutes"]
         for key in ("auto_mode", "auto_detect_location", "start_with_windows"):
             data[key] = bool(data[key])
+        if not isinstance(data.get("last_image_dir"), str):
+            data["last_image_dir"] = ""
         raw_map = loaded.get("wallpaper_map")
         data["wallpaper_map"] = {**_build_default_map()}
         if isinstance(raw_map, dict):
@@ -262,6 +265,18 @@ class ConfigManager:
     @start_with_windows.setter
     def start_with_windows(self, v):
         self._data["start_with_windows"] = v; self.save()
+
+    @property
+    def last_image_dir(self) -> str:
+        """Última pasta usada em «📂 Escolher» (persistida entre sessões)."""
+        return (self._data.get("last_image_dir") or "").strip()
+
+    @last_image_dir.setter
+    def last_image_dir(self, value):
+        value = (value or "").strip()
+        if value and value != self._data.get("last_image_dir"):
+            self._data["last_image_dir"] = value
+            self.save()
 
     @property
     def auto_detect_location(self):

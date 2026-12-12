@@ -73,6 +73,7 @@
     "hot_night": "images/hot/night.jpg",
     "hot_midnight": "images/hot/midnight.jpg"
   },
+  "last_image_dir": "",
   "last_weather": null,
   "last_wallpaper": null
 }
