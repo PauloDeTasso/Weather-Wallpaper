@@ -9,7 +9,7 @@ Layout do ZIP exportado:
 
     weather-wallpaper-images-AAAAMMDD-HHMM.zip
     ├── manifest.json          ← metadados (versão, data, contagens)
-    ├── wallpaper_map.json     ← mapa dos 66 slots com caminhos relativos
+    ├── wallpaper_map.json     ← mapa dos slots com caminhos relativos
     └── images/
         ├── clear/morning.png
         ├── rain/night.jpg
@@ -17,6 +17,8 @@ Layout do ZIP exportado:
 
 Regras:
   • Só entram extensões suportadas pelo app: .jpg .jpeg .png .bmp
+  • O ZIP contém somente a imagem resolvida de cada slot registrado:
+    variantes antigas do mesmo slot e arquivos soltos em images/ não entram.
   • Caminhos dentro de images/ são salvos relativos → funcionam em qualquer PC
   • Imagem manual externa (ex.: Downloads/foto.png) é copiada para
     images/<condição>/<período>.<ext> DENTRO do ZIP (sem alterar o original)
@@ -178,15 +180,17 @@ def copy_image_for_slot(src_path: str, condition: str, period: str) -> str:
 def _collect_export_plan(wallpaper_map: dict | None):
     """
     Monta o plano do ZIP:
-      portable_map: {key: 'images/...'}
-      external:     {zip_arcname: caminho_absoluto}  (imagens fora de images/)
-      overridden:   {(cond, period)}                  (slots com override externo)
+      portable_map: {key: 'images/<condição>/<período><ext>'}
+      sources:      {zip_arcname: caminho_absoluto no disco}
+
+    Para cada slot registrado, resolve o arquivo real (override manual,
+    images/<cond>/<period>.<ext> ou images/<cond>_<period>.<ext>) e o coloca
+    no ZIP sempre no caminho canônico images/<condição>/<período><ext>.
+    Slots sem arquivo existente ficam de fora.
     """
     wallpaper_map = wallpaper_map or {}
-    root = images_root()
     portable_map: dict[str, str] = {}
-    external: dict[str, str] = {}
-    overridden: set[tuple[str, str]] = set()
+    sources: dict[str, str] = {}
 
     for cond in CONDITIONS:
         for period in PERIODS:
@@ -199,30 +203,24 @@ def _collect_export_plan(wallpaper_map: dict | None):
                 continue
 
             ext = os.path.splitext(resolved)[1].lower()
-            zip_rel = ""
-            if root and os.path.isdir(root):
-                try:
-                    rel = os.path.relpath(resolved, root)
-                except ValueError:
-                    rel = ""
-                if rel and rel != ".." and not rel.startswith(".." + os.sep) and not rel.startswith("../"):
-                    zip_rel = "images/" + rel.replace(os.sep, "/")
+            if ext not in EXTS:
+                continue
 
-            if not zip_rel:
-                # override manual externo → entra no ZIP no caminho canônico do slot
-                zip_rel = f"images/{cond}/{period}{ext}"
-                external[zip_rel] = resolved
-                overridden.add((cond, period))
+            arc = f"images/{cond}/{period}{ext}"
+            portable_map[key] = arc
+            sources[arc] = resolved
 
-            portable_map[key] = zip_rel
-
-    return portable_map, external, overridden
+    return portable_map, sources
 
 
 def export_images(zip_path: str, wallpaper_map: dict | None = None,
-                  include_extras: bool = True) -> dict:
+                  include_extras: bool = False) -> dict:
     """
-    Exporta images/ + mapa portátil para um único arquivo .zip.
+    Exporta apenas as imagens atualmente registradas (uma por slot) + mapa.
+
+    Por padrão NÃO inclui variantes antigas do mesmo slot (.jpg/.png juntos),
+    imagens soltas na raiz de images/ nem a pasta _extras. Isso garante que o
+    ZIP contenha exatamente o que o app usa hoje em cada slot.
 
     Retorna relatório: {images, slots, bytes, zip_path, manifest}
     """
@@ -233,7 +231,7 @@ def export_images(zip_path: str, wallpaper_map: dict | None = None,
     if not root or not os.path.isdir(root):
         raise FileNotFoundError("Pasta images/ não encontrada para exportar.")
 
-    portable_map, external, overridden = _collect_export_plan(wallpaper_map)
+    portable_map, sources = _collect_export_plan(wallpaper_map)
 
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     tmp_path = zip_path + ".part"
@@ -241,38 +239,33 @@ def export_images(zip_path: str, wallpaper_map: dict | None = None,
     count = 0
     total = 0
 
+    def _add(zf: zipfile.ZipFile, src: str, arc: str) -> None:
+        nonlocal count, total
+        if arc in added or not os.path.isfile(src):
+            return
+        zf.write(src, arc)
+        added.add(arc)
+        count += 1
+        total += os.path.getsize(src)
+
     try:
         # ZIP_STORED: imagens já são comprimidas; copiar sem deflate é rápido.
         with zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_STORED, allowZip64=True) as zf:
-            # 1) overrides externos primeiro (vencem arquivos de mesmo nome)
-            for arc, src in external.items():
-                if arc in added:
-                    continue
-                zf.write(src, arc)
-                added.add(arc)
-                count += 1
-                total += os.path.getsize(src)
+            # 1) grava somente a imagem resolvida de cada slot registrado
+            for arc, src in sources.items():
+                _add(zf, src, arc)
 
-            # 2) percorre images/ inteira
-            for dirpath, dirs, files in os.walk(root):
-                if not include_extras:
-                    dirs[:] = [d for d in dirs if d != "_extras"]
-                for name in files:
-                    if not _is_image(name):
-                        continue
-                    src = os.path.join(dirpath, name)
-                    rel = os.path.relpath(src, root).replace(os.sep, "/")
-                    slot = _parse_slot(rel)
-                    if slot and (slot[0], slot[1]) in overridden:
-                        # slot já coberto pelo override externo
-                        continue
-                    arc = "images/" + rel
-                    if arc in added:
-                        continue
-                    zf.write(src, arc)
-                    added.add(arc)
-                    count += 1
-                    total += os.path.getsize(src)
+            # 2) extras opcionais: somente images/_extras/
+            if include_extras:
+                extras_root = os.path.join(root, "_extras")
+                if os.path.isdir(extras_root):
+                    for dirpath, _dirs, files in os.walk(extras_root):
+                        for name in files:
+                            if not _is_image(name):
+                                continue
+                            src = os.path.join(dirpath, name)
+                            rel = os.path.relpath(src, root).replace(os.sep, "/")
+                            _add(zf, src, "images/" + rel)
 
             manifest = {
                 "app": "Weather Wallpaper",

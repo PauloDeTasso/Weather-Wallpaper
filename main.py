@@ -10,7 +10,7 @@ import os
 import threading
 import logging
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 
 # ── Resolver caminhos de recursos empacotados no .exe ──────────────

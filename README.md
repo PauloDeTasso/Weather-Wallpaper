@@ -7,6 +7,7 @@
 **Seu desktop respira o clima real — em tempo real.**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-1.2.0-blue?style=flat-square)](CHANGELOG.md)
 [![CustomTkinter](https://img.shields.io/badge/UI-CustomTkinter-1f6feb?style=flat-square)](https://github.com/TomSchimansky/CustomTkinter)
 [![API](https://img.shields.io/badge/API-Open--Meteo-00b4d8?style=flat-square)](https://open-meteo.com)
 [![Platform](https://img.shields.io/badge/Windows-11-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows)
@@ -31,9 +32,15 @@ O **Weather Dynamic Wallpaper** é um aplicativo desktop para **Windows 11** que
 - a **condição climática** atual (céu limpo, chuva, tempestade, neblina, neve…);
 - o **período do dia** (amanhecer, manhã, tarde, anoitecer, noite, madrugada).
 
-São **66 slots de imagem** (11 condições × 6 períodos). O app resolve a combinação sozinho, com fallback inteligente quando falta alguma foto, e roda em segundo plano com ícone na bandeja do Windows.
+São **48 slots de imagem** (8 condições × 6 períodos). O app resolve a combinação sozinho, com fallback inteligente quando falta alguma foto, e roda em segundo plano com ícone na bandeja do Windows.
 
 > Projeto de vitrine de **Paulo de Tasso**, estudante de Engenharia de Software na **Estácio — Rio de Janeiro**, demonstrando integração com API REST, arquitetura em camadas, concorrência com threads e interface moderna com Python.
+
+### 🆕 Versão atual: 1.2.0
+
+- Condições reduzidas para **8** (`clear`, `partly_cloudy`, `cloudy`, `rain`, `storm`, `post_rain`, `fog`, `snow`) — removidas as condições extras de vento forte, frio e calor extremo.
+- Exportação `.zip` agora inclui **somente uma imagem registrada por slot**, sem variantes antigas, arquivos soltos ou `_extras/`.
+- Build Windows atualizado e entrada de inicialização do Windows 11 revisada.
 
 ---
 
@@ -89,13 +96,13 @@ flowchart LR
 |---|---|
 | 🌐 **Open‑Meteo** | Clima atual gratuito, sem chave de API |
 | 🕐 **6 períodos do dia** | Amanhecer, manhã, tarde, anoitecer, noite e madrugada |
-| 🌦️ **11 condições** | Limpo, parcialmente nublado, nublado, chuva, tempestade, pós‑chuva, neblina, neve, vento, frio e calor |
-| 🖼️ **66 slots** | Uma imagem para cada combinação condição × período |
+| 🌦️ **8 condições** | Limpo, parcialmente nublado, nublado, chuva, tempestade, pós‑chuva, neblina e neve |
+| 🖼️ **48 slots** | Uma imagem para cada combinação condição × período |
 | 🧠 **Pós‑chuva automático** | Detecta a transição chuva → céu aberto |
 | 🪄 **Correção de nuvens** | Usa camadas baixa/média para não confundir cirrus com céu nublado |
 | 📂 **Seleção por slot** | Botão **📂 Escolher** copia a foto para `images/<condição>/<período>` |
 | 🧭 **Última pasta lembrada** | O seletor reabre na pasta da última imagem escolhida, sem navegar de novo a cada slot |
-| 📦 **Exportar / importar .zip** | Leva imagens + mapa dos 66 slots de um PC para outro |
+| 📦 **Exportar / importar .zip** | Leva imagens + mapa dos 48 slots de um PC para outro |
 | 📊 **Painel de dados** | Temperatura, sensação térmica, umidade, chuva, vento, nebulosidade e mais |
 | ⏱️ **Contador regressivo** | Mostra o tempo até a próxima atualização |
 | 📍 **Geolocalização por IP** | Detecta a cidade automaticamente (com *snap* para cidade conhecida) |
@@ -131,9 +138,6 @@ flowchart LR
 | `post_rain` | 🌈 Pós‑chuva | Transição chuva/tempestade → limpo/parcial |
 | `fog` | 🌫️ Neblina | WMO 45–48 |
 | `snow` | ❄️ Neve | WMO 71–77, 85–86 |
-| `windy` | 💨 Vento forte | > 25 km/h em céu aberto/parcial |
-| `cold` | 🧊 Frio | ≤ 10 °C em céu aberto/parcial |
-| `hot` | 🔥 Calor extremo | ≥ 35 °C em céu aberto |
 
 A chave final do slot é `{condição}_{período}` — por exemplo, `rain_morning`.
 
@@ -224,7 +228,7 @@ python fix_registry.py
 
 ```text
 %APPDATA%\WeatherWallpaper\
-├── config.json            ← configurações e mapa dos 66 slots
+├── config.json            ← configurações e mapa dos slots
 └── weather_wallpaper.log  ← log de execução (útil para diagnosticar)
 ```
 
@@ -249,7 +253,7 @@ images/
 │   └── morning.jpg
 ├── storm/
 │   └── night.png
-├── _extras/               ← sobressalentes (ignoradas no scan, incluídas no ZIP)
+├── _extras/               ← sobressalentes (ignoradas no scan e fora do ZIP)
 └── ...
 ```
 
@@ -284,12 +288,14 @@ Regras:
 ```text
 weather-wallpaper-images-AAAAMMDD-HHMM.zip
 ├── manifest.json          ← versão do formato, data e contagens
-├── wallpaper_map.json     ← mapa dos 66 slots (caminhos relativos)
+├── wallpaper_map.json     ← mapa dos slots (caminhos relativos)
 └── images/
     ├── clear/morning.png
-    ├── rain/night.jpg
-    └── _extras/...
+    └── rain/night.jpg
 ```
+
+> O ZIP contém **somente as imagens atualmente registradas** — uma por slot.
+> Variantes antigas (`.jpg` + `.png` do mesmo slot) e arquivos soltos não entram.
 
 **Garantias do formato:**
 
@@ -367,7 +373,7 @@ Weather-Wallpaper/
 | **Clima errado** | Confira lat/lon na aba Configurações e use **🔍 Testar Conexão** |
 | **Ícone do tray não aparece** | Verifique `pystray` instalado; no Windows 11 ele pode ficar no menu “^” da bandeja |
 | **Iniciar com Windows não funciona** | A entrada fica em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; após mover o `.exe`, rode `python fix_registry.py` |
-| **Quero saber se estou na versão atual** | No log, procure a linha `=== Weather Dynamic Wallpaper App v1.1.0 iniciado ===` e `frozen = True`; se a versão for antiga, gere o `.exe` novamente com `python package.py` |
+| **Quero saber se estou na versão atual** | No log, procure a linha `=== Weather Dynamic Wallpaper App v1.2.0 iniciado ===` e `frozen = True`; se a versão for antiga, gere o `.exe` novamente com `python package.py` e rode `python fix_registry.py` |
 | **SmartScreen bloqueia o .exe** | Normal para executável sem assinatura: **Mais informações → Executar assim mesmo** |
 | **API fora do ar** | O app mantém o último wallpaper válido e tenta novamente no próximo ciclo |
 

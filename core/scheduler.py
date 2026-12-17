@@ -138,7 +138,7 @@ class Scheduler:
         # condition fallback
         cond_fallbacks = {
             "storm": "rain", "post_rain": "clear", "fog": "cloudy",
-            "snow": "cloudy", "windy": "clear", "hot": "clear", "cold": "clear"
+            "snow": "cloudy"
         }
         if cond in cond_fallbacks:
             fb_cond = cond_fallbacks[cond]

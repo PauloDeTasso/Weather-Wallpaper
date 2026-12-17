@@ -1,5 +1,6 @@
 PASTA DE IMAGENS — Weather Wallpaper App (fallback legado)
 ==========================================================
+Versão 1.2.0
 
 IMPORTANTE: a pasta oficial de trabalho agora é  images/  (ao lado do .exe).
 Esta pasta assets/ continua sendo aceita apenas como FALLBACK, com prioridade
@@ -11,8 +12,8 @@ Estrutura canônica:
   images/rain/dawn.png            → Chuva, Amanhecer
   images/<condição>/<período>.<ext>
 
-Condições (11): clear, partly_cloudy, cloudy, rain, storm, post_rain,
-  fog, snow, windy, cold, hot
+Condições (8): clear, partly_cloudy, cloudy, rain, storm, post_rain,
+  fog, snow
 Períodos (6): dawn, morning, afternoon, dusk, night, midnight
 Extensões: .jpg .jpeg .png .bmp
 
@@ -25,7 +26,7 @@ FORMAS DE MAPEAR UMA FOTO:
      ✖ Limpar remove o override (e a cópia dentro de images/, se houver).
 
 TRANSFERIR ENTRE PCs (novo):
-  📤 Exportar .zip  → gera um ZIP com todas as imagens de images/
+  📤 Exportar .zip  → gera um ZIP com as imagens registradas dos slots
                       + wallpaper_map.json (caminhos relativos).
   📥 Importar .zip  → no outro PC, substitui as imagens dos slots
                       presentes no arquivo e atualiza o mapa.

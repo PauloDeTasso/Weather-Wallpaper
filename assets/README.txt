@@ -1,5 +1,7 @@
 # 🖼️ Pasta de Imagens (fallback legado)
 
+> Weather Wallpaper App — versão 1.2.0
+
 A pasta oficial de trabalho é **`images/`** (ao lado do `.exe`).
 Esta pasta `assets/` é mantida apenas como fallback de compatibilidade.
 
@@ -10,7 +12,7 @@ images/<condição>/<período>.<ext>
 ```
 
 - Condições: `clear`, `partly_cloudy`, `cloudy`, `rain`, `storm`, `post_rain`,
-  `fog`, `snow`, `windy`, `cold`, `hot`
+  `fog`, `snow`
 - Períodos: `dawn`, `morning`, `afternoon`, `dusk`, `night`, `midnight`
 - Extensões: `.jpg .jpeg .png .bmp`
 
@@ -25,7 +27,7 @@ images/<condição>/<período>.<ext>
 
 ## Transferir imagens entre PCs
 
-- **📤 Exportar .zip** — todas as imagens de `images/` + `wallpaper_map.json`
+- **📤 Exportar .zip** — as imagens registradas dos slots + `wallpaper_map.json`
   com caminhos relativos.
 - **📥 Importar .zip** — no outro PC, substitui as imagens dos slots presentes
   e atualiza o mapa automaticamente.
