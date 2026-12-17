@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 CONDITIONS = [
     "clear", "partly_cloudy", "cloudy", "rain",
-    "storm", "post_rain", "fog", "snow", "windy", "cold", "hot"
+    "storm", "post_rain", "fog", "snow"
 ]
 PERIODS = ["dawn", "morning", "afternoon", "dusk", "night", "midnight"]
 

@@ -1,5 +1,6 @@
 COMO USAR — PASTAS AUTOMÁTICAS + EXPORTAR/IMPORTAR (.zip)
 ============================================================
+Weather Wallpaper App — versão 1.2.0
 
 Estrutura oficial (pastas em inglês, UMA foto por slot):
 
@@ -7,8 +8,8 @@ Estrutura oficial (pastas em inglês, UMA foto por slot):
   images/rain/dawn.png            → Chuva, Amanhecer
   images/<condição>/<período>.<ext>
 
-Condições (11 pastas): clear, partly_cloudy, cloudy, rain, storm,
-  post_rain, fog, snow, windy, cold, hot
+Condições (8 pastas): clear, partly_cloudy, cloudy, rain, storm,
+  post_rain, fog, snow
 Períodos (6 nomes): dawn (amanhecer), morning (manhã), afternoon (tarde),
   dusk (anoitecer), night (noite), midnight (madrugada)
 Extensões: .jpg .jpeg .png .bmp (qualquer uma vale)
@@ -39,7 +40,7 @@ BOTÃO ✖ LIMPAR:
 EXPORTAR TODAS AS IMAGENS (📤 Exportar .zip):
   1. Aba "Imagens por Condição" → 📤 Exportar .zip
   2. Escolha a pasta e o nome (padrão weather-wallpaper-images-AAAAMMDD-HHMM.zip)
-  3. O ZIP contém TODAS as imagens de images/ + o mapa dos 66 slots.
+  3. O ZIP contém somente as imagens registradas nos slots + o mapa.
 
 IMPORTAR EM OUTRO PC (📥 Importar .zip):
   1. Copie o .zip para o outro PC
@@ -50,15 +51,15 @@ IMPORTAR EM OUTRO PC (📥 Importar .zip):
 
 DENTRO DO ZIP:
   manifest.json         → versão do formato, data, contagens
-  wallpaper_map.json    → mapa dos 66 slots com caminhos relativos
-  images/...            → todas as fotos (inclui _extras/, se existir)
+  wallpaper_map.json    → mapa dos slots com caminhos relativos
+  images/...            → uma foto por slot registrado
 
 REGRAS:
   - Só deve existir UM arquivo por slot. Se colocar morning.jpg e morning.png
     juntos, vale a ordem: .jpg > .jpeg > .png > .bmp.
   - Fotos extras/duplicadas: guarde em images/_extras/ (ignorado pelo scan
-    automático, mas incluído no ZIP de exportação).
-  - Slots vazios (ex: snow, windy, cold, hot) usam fallback automático:
+    automático e não incluído no ZIP por padrão).
+  - Slots vazios (ex: snow) usam fallback automático:
     outro período da mesma condição → condição parecida → clear_morning.
   - 📂 Escolher = override MANUAL (vence o automático) e copia para o slot.
   - ✖ limpa o manual e volta ao automático.

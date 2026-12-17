@@ -5,10 +5,10 @@ UI moderna Windows 11 com CustomTkinter
 Funcionalidades:
   • Painel de clima formatado com todos os dados da API
   • Indicador do wallpaper ativo (condição + período)
-  • 66 botões individuais de seleção de imagem (11 condições × 6 períodos)
+  • 48 botões individuais de seleção de imagem (8 condições × 6 períodos)
   • 📂 Escolher copia a foto para images/<condição>/<período>.<ext>
     (mapa relativo e portátil — o original não é alterado)
-  • 📤 Exportar / 📥 Importar todas as imagens em um único .zip
+  • 📤 Exportar / 📥 Importar as imagens dos slots em um único .zip
 """
 
 import os
@@ -83,10 +83,9 @@ COND_COLORS = {
     "post_rain":     ("#34d399", "#022c22"),
     "fog":           ("#cbd5e1", "#1e293b"),
     "snow":          ("#bae6fd", "#082f49"),
-    "windy":         ("#86efac", "#052e16"),
-    "cold":          ("#7dd3fc", "#0c1a3e"),
-    "hot":           ("#fb923c", "#431407"),
 }
+
+TOTAL_SLOTS = len(CONDITIONS) * len(PERIODS)
 
 Base = (ctk.CTk if CTK else tk.Tk)
 
@@ -324,7 +323,7 @@ class Dashboard(Base):
         ).pack(anchor="w")
         ctk.CTkLabel(
             hdr_left,
-            text="📂 Escolher = copia para o slot  •  📤/📥 transferem tudo em .zip",
+            text="📂 Escolher = copia para o slot  •  📤/📥 transferem as imagens dos slots em .zip",
             font=("Segoe UI", 11), text_color=TXT2,
         ).pack(anchor="w")
 
@@ -452,11 +451,11 @@ class Dashboard(Base):
         ).pack(side="left", padx=(0, 10), pady=8)
 
     def _update_coverage_label(self):
-        """Atualiza '33/66 automáticas' no header da aba de imagens."""
+        """Atualiza a cobertura de imagens no header da aba de imagens."""
         try:
             from utils.image_store import coverage_report
             rep = coverage_report(self.config_mgr.get_wallpaper_map())
-            txt = (f"{rep['auto'] + rep['manual']}/66 com imagem  "
+            txt = (f"{rep['auto'] + rep['manual']}/{TOTAL_SLOTS} com imagem  "
                    f"({rep['auto']} auto • {rep['manual']} manual • {rep['missing']} faltantes)  "
                    f"✅ ok  ❌ não encontrado")
             if hasattr(self, "_coverage_label") and self._coverage_label:
@@ -465,7 +464,7 @@ class Dashboard(Base):
             pass
 
     def _refresh_image_rows(self, rep=None):
-        """Re-escaneia images/<cond>/<periodo> e atualiza as 66 linhas."""
+        """Re-escaneia images/<cond>/<periodo> e atualiza as linhas."""
         if rep is None:
             rep = self.config_mgr.sync_auto_images()
         wallpaper_map = self.config_mgr.get_wallpaper_map()
@@ -495,7 +494,7 @@ class Dashboard(Base):
         return rep
 
     def _rescan_images(self):
-        """Re-escaneia images/<cond>/<periodo> e atualiza as 66 linhas sem reiniciar."""
+        """Re-escaneia images/<cond>/<periodo> e atualiza as linhas sem reiniciar."""
         try:
             rep = self._refresh_image_rows()
         except Exception as e:
@@ -515,7 +514,7 @@ class Dashboard(Base):
             pass
 
     def _export_images(self):
-        """Exporta images/ + mapa dos 66 slots para um único .zip portátil."""
+        """Exporta as imagens registradas dos slots + mapa para um único .zip portátil."""
         try:
             from utils.image_transfer import export_images
         except ImportError:
@@ -545,7 +544,7 @@ class Dashboard(Base):
             "Exportar imagens",
             "✅  Exportação concluída!\n\n"
             f"Imagens no arquivo: {rep['images']}\n"
-            f"Slots mapeados: {rep['slots']}/66\n"
+            f"Slots mapeados: {rep['slots']}/{TOTAL_SLOTS}\n"
             f"Tamanho: {rep['bytes'] / 1e6:.1f} MB\n\n"
             f"Arquivo:\n{rep['zip_path']}\n\n"
             "Leve este .zip para o outro PC e use «📥 Importar .zip».",

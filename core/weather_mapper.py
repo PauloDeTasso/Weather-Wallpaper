@@ -1,7 +1,7 @@
 """
 Weather Mapper
 - 6 períodos do dia: dawn, morning, afternoon, dusk, night, midnight
-- 11 condições: clear, partly_cloudy, cloudy, rain, storm, post_rain, fog, snow, windy, cold, hot
+- 8 condições: clear, partly_cloudy, cloudy, rain, storm, post_rain, fog, snow
 - Chave final: {condition}_{period}  ex: rain_morning
 """
 
@@ -39,9 +39,6 @@ CONDITIONS = [
     ("post_rain",     "Pós-Chuva"),
     ("fog",           "Neblina"),
     ("snow",          "Neve"),
-    ("windy",         "Vento Forte"),
-    ("cold",          "Frio"),
-    ("hot",           "Calor Extremo"),
 ]
 
 CONDITION_KEYS = {key for key, _ in CONDITIONS}
@@ -55,9 +52,6 @@ CONDITION_EMOJIS = {
     "post_rain":     "🌈",
     "fog":           "🌫️",
     "snow":          "❄️",
-    "windy":         "💨",
-    "cold":          "🧊",
-    "hot":           "🔥",
 }
 
 # ── WMO weathercode → condição base ───────────────────────────────────
@@ -132,10 +126,8 @@ def get_period_key(weather: dict) -> str:
 
 
 def get_condition_key(weather: dict) -> str:
-    """Determina a condição climática com modificadores."""
+    """Determina a condição climática a partir do código WMO."""
     code = weather.get("weathercode", 0)
-    temp = weather.get("temperature", 20.0)
-    wind = weather.get("windspeed", 0.0)
 
     base = WEATHERCODE_MAP.get(code, "clear")
 
@@ -158,21 +150,6 @@ def get_condition_key(weather: dict) -> str:
         elif base == "partly_cloudy" and vis < 10:
             base = "clear"
             logger.info(f"Quase sem nuvens baixas (vis={vis:.0f}%) — 'partly_cloudy' → 'clear'.")
-
-    # Modificadores de temperatura e vento (só aplicados em condições neutras)
-    if base == "clear":
-        if wind > 25:
-            return "windy"
-        if temp >= 35:
-            return "hot"
-        if temp <= 10:
-            return "cold"
-
-    if base == "partly_cloudy":
-        if wind > 25:
-            return "windy"
-        if temp <= 10:
-            return "cold"
 
     return base
 

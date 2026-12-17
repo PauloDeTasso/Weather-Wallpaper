@@ -11,7 +11,7 @@ Regra de distribuição: a instalação são 2 itens que andam juntos —
 Para instalar em outra máquina/pasta: copie os 2 para qualquer pasta.
 O app procura fotos primeiro ao lado do .exe, depois dentro dele.
 
-Para migrar SOMENTE as imagens (e o mapa dos 66 slots) entre PCs,
+Para migrar SOMENTE as imagens (e o mapa dos slots) entre PCs,
 use no app os botões 📤 Exportar .zip / 📥 Importar .zip — ver
 utils/image_transfer.py e README.md.
 """
